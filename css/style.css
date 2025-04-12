@@ -44,7 +44,7 @@ img {
 }
 
 .text-brand {
-    color: var(--color-brand2);
+    color: var(--color-base2);
 }
 
 .bg-base {
@@ -70,6 +70,9 @@ img {
 
 .shadow-effect:hover {
     box-shadow: -6px 6px 0 0 var(--color-brand2);
+}
+#timer{
+text-align: end;
 }
 
 .iconbox {

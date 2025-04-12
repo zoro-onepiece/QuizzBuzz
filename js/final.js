@@ -14,3 +14,24 @@ AOS.init({
   anchorPlacement: 'top-bottom', // defines which position of the element regarding to window should trigger the animation
 
 });
+
+window.onload = function () {
+  let duration = 60; // in seconds
+  const timerDisplay = document.getElementById("timer");
+
+  const countdown = setInterval(() => {
+    const minutes = Math.floor(duration / 60);
+    const seconds = duration % 60;
+
+    timerDisplay.textContent = 
+      `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+    duration--;
+
+    if (duration < 0) {
+      clearInterval(countdown);
+      timerDisplay.textContent = "Time's up!";
+      // Optionally: document.getElementById("quiz-form").submit();
+    }
+  }, 1000);
+};
