@@ -103,7 +103,7 @@ img {
     color: var(--color-base2);
 }
 #content-wrapper {
-    padding: 0%;
+    padding: 0px 20px;
 }
 .btn {
     padding: 12px 28px ;
