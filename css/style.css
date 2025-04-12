@@ -1,7 +1,7 @@
 :root {
     --color-body: #b6cbce;
-    --color-heading: #eef3db;
-    --color-base: #5537ff;
+    --color-heading: black;
+    --color-base: rgb(85, 55, 255);
     --color-base2: white;
     --color-brand: #80e9f7;
     --color-brand2: #5871ff;
@@ -96,17 +96,18 @@ img {
 }
 
 .navbar .nav-item .nav-link:hover {
-    color: var(--color-brand2);
+    color: var(--color-base2);
 }
 
 .navbar .nav-item .nav-link.active {
-    color: var(--color-brand2);
+    color: var(--color-base2);
 }
 #content-wrapper {
     padding: 0%;
 }
 .btn {
-    padding: 12px 28px;
+    padding: 12px 28px ;
+    margin-bottom: 12px;
     font-weight: 700;
 
 }
@@ -133,7 +134,7 @@ img {
     content: "";
     width: 0%;
     height: 2px;
-    background-color: var(--color-brand);
+    background-color: var(--color-base2);
     position: absolute;
     left: 0;
     top: 110%;
@@ -178,7 +179,7 @@ img {
     .navbar {
         min-height: 100vh;
         width: var(--sidebar-width);
-        background: linear-gradient(rgba(3, 63, 71, 0.8), rgba(3, 63, 71, 0.8));
+        background: linear-gradient(rgba(85, 55, 255, 0.8), rgba(85, 55, 255, 0.8));
         background-position: center;
         background-size: cover;
     }
