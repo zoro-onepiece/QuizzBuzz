@@ -1,0 +1,51 @@
+/* /css/style.css */
+.full-height {
+    min-height: 100vh;
+  }
+  
+  .bg-base {
+    background-color: #343a40; /* Dark theme background */
+    color: #ffffff;
+  }
+  
+  .bg-base2 {
+    background-color: #495057; /* Slightly lighter for card */
+    color: #ffffff;
+  }
+  
+  .card-custom {
+    padding: 20px;
+    margin: 10px;
+  }
+  
+  .mcq-container {
+    max-width: 800px;
+    
+  }
+  
+  .option label {
+    cursor: pointer;
+    padding: 10px;
+    display: block;
+    width: 100%;
+  }
+  
+  .option.selected {
+    background-color: #e0f7fa; /* Highlight for selected option */
+  }
+  
+  .btn-next {
+    margin-top: 20px;
+  }
+  
+  @media (max-width: 576px) {
+    .fixed-top {
+      padding: 10px 0;
+    }
+    .mcq-container {
+      margin-top: 120px; /* Adjust for fixed header */
+    }
+    .btn-next {
+      width: 100%; /* Full-width button on mobile */
+    }
+  }

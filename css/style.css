@@ -46,10 +46,14 @@ img {
 .text-brand {
     color: var(--color-brand2);
 }
+.text-base{
+   color: var(--color-base2);
+}
 
 .bg-base {
     background-color: var(--color-base);
 
+    
 }
 
 .full-height {
@@ -86,6 +90,43 @@ text-align: end;
     color: var(--color-base);
 
 }
+.option label {
+    cursor: pointer;
+    padding: 10px;
+    display: block;
+  }
+  
+  .option.selected {
+    background-color: #e0f7fa; /* Light highlight for selected option */
+  }
+.mcq-container {
+    max-width: 800px;
+    margin: 50px auto;
+    padding: 20px;
+    background-color:var(--color-base2);
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+}
+.question {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin-bottom: 20px;
+}
+.option {
+    margin-bottom: 10px;
+}
+.btn-next {
+    margin-top: 20px;
+}
+.option.selected {
+    background-color:var(--color-brand); /* Highlight for selected option */
+  }
+  .option label {
+    cursor: pointer;
+    padding: 10px;
+    display: block;
+    width: 100%;
+  }
 
 /* nav bar */
 .navbar {
