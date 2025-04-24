@@ -115,9 +115,7 @@ text-align: end;
 .option {
     margin-bottom: 10px;
 }
-.btn-next {
-    margin-top: 20px;
-}
+
 .option.selected {
     background-color:var(--color-brand); /* Highlight for selected option */
   }
@@ -167,6 +165,24 @@ text-align: end;
     background-color: var(--color-brand2);
     color: var(--color-base);
     border-color: var(--color-brand2);
+}
+.button-group {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    
+}
+
+
+
+
+.btn-previous, .btn-skip, .btn-next {
+    transition: all 0.3s ease;
+}
+
+.btn-previous:disabled, .btn-next:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .link-custom {
