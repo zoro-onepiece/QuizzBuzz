@@ -1,0 +1,4 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<Queries>
+	<AddInformation><![CDATA[insert into studentdb.info(UserName,EmailId,MobileNumber,Gender,Salary) Values (@UserName,@EmailId,@MobileNumber,@Gender,@Salary);]]></AddInformation>
+</Queries>
