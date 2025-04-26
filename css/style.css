@@ -43,16 +43,22 @@ img {
     width: 100%;
 }
 
-.text-brand {
+.text-brand2 {
     color: var(--color-brand2);
 }
-.text-base{
+.text-brand{
+    color:var(--color-brand);
+}
+.text-base2{
    color: var(--color-base2);
 }
 
-.bg-base {
+.bg-base{
     background-color: var(--color-base);
+}
 
+.bg-brand{
+    background-color: var(--color-brand);
     
 }
 
