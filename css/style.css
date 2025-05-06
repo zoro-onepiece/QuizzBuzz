@@ -17,6 +17,34 @@ body {
 
 }
 
+#starRating .star {
+    color: #ccc;
+    cursor: pointer;
+    font-size: 1.5rem;
+    margin-right: 5px;
+}
+#starRating .star.selected {
+    color: #ffc107;
+}
+
+/* Updated styles for dynamic review box sizing */
+.review {
+    min-height: auto; /* Allow height to adjust based on content */
+    width: 100%; /* Ensure full width */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    word-wrap: break-word; /* Ensure long words break */
+    overflow-wrap: break-word; /* Modern alternative to word-wrap */
+}
+.review p {
+    white-space: normal; /* Allow text to wrap naturally */
+    overflow: hidden; /* Prevent overflow */
+    text-overflow: ellipsis; /* Show ellipsis if text is too long (optional, remove if unwanted) */
+    margin-bottom: 1rem; /* Consistent spacing */
+    max-width: 100%; /* Ensure text stays within container */
+}
+
 h1,
 h2,
 h3,
