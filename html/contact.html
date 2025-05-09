@@ -1,0 +1,99 @@
+  <!doctype html>
+ <html lang="en" data-bs-theme="dark">
+ <head>
+     <!-- Required meta tags -->
+     <meta charset="utf-8">
+     <meta name="viewport" content="width=device-width, initial-scale=1">
+     <link rel="icon" href="/asset/logo.png" class="icon">
+     <!-- Bootstrap CSS -->
+     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
+         integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+ 
+     <title>QuizzBuzz</title>
+     <link rel="stylesheet" href="/css/style.css">
+     <!-- fontawesome link -->
+     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+     <!-- aos css -->
+     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+ </head>
+ 
+ <body>
+     <!-- aos js -->
+     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+     <!-- Bootstrap Bundle with Popper -->
+     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
+         integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
+         crossorigin="anonymous"></script>
+     <!-- Custom JavaScript -->
+     <script src="/js/final.js"></script>
+      <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+      <div class="container flex-lg-column">
+          <a class="navbar-brand mx-lg-auto mb-lg-4" href="#">
+              <span class="h2 fw-bold d-block d-lg-none text-base">QuizzBuzz</span>
+              <img src="/asset/logo.jpeg" alt="QuizzBuzz" class="d-none d-lg-block rounded-circle">
+          </a>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+              data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
+              aria-label="Toggle navigation">
+              <span class="navbar-toggler-icon"></span>
+          </button>
+          <div class="collapse navbar-collapse" id="navbarSupportedContent">
+              <ul class="navbar-nav ms-auto flex-lg-column text-lg-center">
+                  <li class="nav-item">
+                      <a class="nav-link" href="stuPanel.html">Home</a>
+                  </li>
+                  
+                  <li class="nav-item">
+                    <a class="nav-link" href="reviewus.html">Reviews</a>
+                </li>
+                
+
+                  <li class="nav-item">
+                      <a class="nav-link" href="leaderboard.html">Leaderboard</a>
+                  </li>
+                  <li class="nav-item">
+                      <a class="nav-link" href="about.html">About</a>
+                  </li>
+              </ul>
+          </div>
+      </div>
+  </nav>
+  <!-- //navbar -->
+   <!-- content-wrapper -->
+   <div id="content-wrapper">  
+    <section id="contact" class="full-height px-lg-5">
+        <div class="container">
+          <div class="row  justify-content-center text-center">
+            <div class="col-lg-8 pb-4" data-aos="fade-up">
+              <h6 class="text-brand">CONTACT US</h6>
+              <h1>Have you faced any problem? Let's talk</h1>
+            </div>
+            <div class="col-lg-8" data-aos="fade-up" data-aos-delay="300">
+              <form method="post"    action="connect.php" class="row g-lg-3 gy-3">
+                <div class="form-group col-md-6">
+                  <input type="text" class="form-control" placeholder="Enter your name" name="name">
+                </div>
+                <div class="form-group col-md-6">
+                  <input type="email" class="form-control" placeholder="Enter your email" name="email">
+                </div>
+                <div class="form-group col-12">
+                  <input type="text" class="form-control" placeholder="Enter your subject" name="subject">
+                </div>
+                <div class="form-group col-12">
+                  <textarea type="text" class="form-control" rows="4" placeholder="Enter your message" name="message"></textarea>
+                </div>
+                <div class="form-group col-12 d-grid">
+                  <button type="submit" class="btn btn-brand">Contact Us</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- //contact -->
+  
+   </div>
+
+</body>
+</html> 
