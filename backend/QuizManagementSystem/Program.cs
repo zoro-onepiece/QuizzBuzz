@@ -1,6 +1,8 @@
 using ASP.NETCOREWEBAPICRUD.ServiceLayer;
 using ASP.NETCOREWEBAPICRUD.RepositoryLayer;
 using Microsoft.EntityFrameworkCore;
+using QuizManagementSystem.Common_Utility;
+using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +14,7 @@ builder.Services.AddLogging();
 // Dependency Injection region from the tutorial
 builder.Services.AddScoped<ICrudAppSL, CrudAppSL>();
 builder.Services.AddScoped<ICrudAppRL, CrudAppRL>();
+builder.Services.AddScoped<DatabaseHelper>();
 // End region
 builder.Services.AddLogging();
 builder.Services.AddEndpointsApiExplorer();
@@ -25,8 +28,24 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-app.UseAuthorization();
+
+// 1. Static Files should be early to serve your frontend assets
 app.UseStaticFiles();
+
+// 2. HTTPS Redirection
+app.UseHttpsRedirection();
+
+// 3. Routing (handled implicitly by MapControllers and MapFallbackToFile)
+// UseRouting() is often explicitly called here in more complex scenarios,
+// but MapControllers and MapFallbackToFile handle basic routing.
+
+// 4. Authentication (if you had it, would go here)
+// app.UseAuthentication(); // If you add authentication later, place it here
+
+// 5. Authorization
+// Move Authorization to after StaticFiles and Routing
+app.UseAuthorization();
+
 
 if (app.Environment.IsDevelopment())
 {
@@ -35,15 +54,15 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
 
-app.UseAuthorization();
-
-
-app.MapGet("/", () => Results.Redirect("/login.html"));
-
-
-
+// 6. Endpoint Execution
+// MapControllers for your API endpoints
 app.MapControllers();
+
+// Use MapFallbackToFile as the very last routing mechanism
+// It will serve adminPanel.html if no other endpoint (like your API controllers) matches
+//app.MapFallbackToFile("html/adminPanel.html");
+//n
+
 
 app.Run();

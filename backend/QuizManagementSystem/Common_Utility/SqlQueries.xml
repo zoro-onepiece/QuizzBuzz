@@ -1,4 +1,133 @@
-﻿<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Queries>
-	<AddInformation><![CDATA[insert into studentdb.info(UserName,EmailId,MobileNumber,Gender,Salary) Values (@UserName,@EmailId,@MobileNumber,@Gender,@Salary);]]></AddInformation>
+	<AddInformation>
+		<![CDATA[
+		INSERT INTO studentdb.info(UserName, EmailId, MobileNumber, Gender, Salary)
+		VALUES (@UserName, @EmailId, @MobileNumber, @Gender, @Salary);
+	]]>
+	</AddInformation>
+
+	<Query name="InsertQuiz">
+		<![CDATA[
+		INSERT INTO quiz (Title, Creation_Date, Start_Time, End_Time, No_of_Attempts, Total_Marks)
+		VALUES (@QuizTitle, @CreationDate, @StartTime, @EndTime, @NoOfAttempts, @TotalMarks);
+		SELECT LAST_INSERT_ID() AS Quiz_ID;
+	]]>
+	</Query>
+
+	<Query name="UpdateQuiz">
+		<![CDATA[
+		UPDATE quiz
+		SET Title = @QuizTitle, Creation_Date = @CreationDate, Start_Time = @StartTime, End_Time = @EndTime,
+		    No_of_Attempts = @NoOfAttempts, Total_Marks = @TotalMarks, is_published = @IsPublished
+		WHERE Quiz_ID = @QuizID;
+	]]>
+	</Query>
+
+	<Query name="UpdateQuizPublishStatus">
+		<![CDATA[
+		UPDATE quiz
+		SET is_published = @IsPublished
+		WHERE Quiz_ID = @QuizID;
+	]]>
+	</Query>
+
+	<Query name="DeleteQuiz">
+		<![CDATA[
+		DELETE FROM options WHERE Question_ID IN (SELECT Question_ID FROM question WHERE Quiz_ID = @QuizID);
+		DELETE FROM question WHERE Quiz_ID = @QuizID;
+		DELETE FROM quiz WHERE Quiz_ID = @QuizID;
+	]]>
+	</Query>
+
+	<Query name="GetQuizzes">
+		<![CDATA[
+		SELECT Quiz_ID,title,Creation_Date,Start_Time, End_Time, No_of_Attempts
+	,Total_Marks, is_published from quiz;
+	]]>
+	</Query>
+
+	<Query name="GetQuizById">
+		<![CDATA[
+		SELECT * FROM quiz WHERE Quiz_ID = @QuizID;
+	]]>
+	</Query>
+
+	<Query name="GetActiveQuiz">
+		<![CDATA[
+		SELECT * FROM quiz
+		
+
+WHERE Start_Time <
+=
+@CurrentTime
+AND End_Time >= @CurrentTime AND is_published = true
+	LIMIT 1;
+	]]>
+	</Query>
+
+	<!-- Question Queries -->
+	<Query name="InsertQuestion">
+		<![CDATA[
+		INSERT INTO question (Quiz_ID, Type, Statement, Correct_Answer, Marks)
+		VALUES (@QuizID, @Type, @Statement, @CorrectAnswer, @Marks);
+		SELECT LAST_INSERT_ID() AS Question_ID;
+	]]>
+	</Query>
+
+	<Query name="UpdateQuestion">
+		<![CDATA[
+		UPDATE question
+		SET Quiz_ID = @QuizID, Type = @Type, Statement = @Statement,
+		    Correct_Answer = @CorrectAnswer, Marks = @Marks
+		WHERE Question_ID = @QuestionID;
+	]]>
+	</Query>
+
+	<Query name="DeleteQuestion">
+		<![CDATA[
+		DELETE FROM options WHERE Question_ID = @QuestionID;
+		DELETE FROM question WHERE Question_ID = @QuestionID;
+	]]>
+	</Query>
+
+	<Query name="GetQuestions">
+		<![CDATA[
+		SELECT q.*, o.*
+		FROM question q
+		LEFT JOIN options o ON q.Question_ID = o.Question_ID;
+	]]>
+	</Query>
+
+	<Query name="GetQuestionsByQuiz">
+		<![CDATA[
+		SELECT q.*, o.*
+		FROM question q
+		LEFT JOIN options o ON q.Question_ID = o.Question_ID
+		WHERE q.Quiz_ID = @QuizID;
+	]]>
+	</Query>
+
+	<Query name="GetQuestionById">
+		<![CDATA[
+		SELECT q.*, o.*
+		FROM question q
+		LEFT JOIN options o ON q.Question_ID = o.Question_ID
+		WHERE q.Question_ID = @QuestionID;
+	]]>
+	</Query>
+
+	<!-- Option Queries -->
+	<Query name="InsertOption">
+		<![CDATA[
+		INSERT INTO options (Question_ID, Option_Text)
+		VALUES (@QuestionID, @OptionText);
+	]]>
+	</Query>
+
+	<Query name="DeleteOptionsByQuestion">
+		<![CDATA[
+		DELETE FROM options WHERE Question_ID = @QuestionID;
+	]]>
+	</Query>
 </Queries>

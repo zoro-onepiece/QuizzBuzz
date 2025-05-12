@@ -1,12 +1,31 @@
 ﻿using ASP.NETCOREWEBAPICRUD.CommonLayer.Models;
+using QuizManagementSystem.CommonLayer.Models;
 
 namespace ASP.NETCOREWEBAPICRUD.ServiceLayer
 {
     public interface ICrudAppSL
     {
 
-        public   Task<AddInformationResponse> AddInformation(AddInformationRequest request);
 
-        public  Task<LoginResponse> Login(LoginRequest request);
+
+        //public Task<LoginResponse> Login(LoginRequest request);
+        Task<int> InsertQuiz(Quiz quiz);
+        Task<int> UpdateQuiz(Quiz quiz);
+        Task<int> UpdateQuizPublishStatus(int quizId, bool isPublished);
+        Task<int> DeleteQuiz(int quizId);
+        Task<List<Quiz>> GetQuizzes();
+        Task<Quiz> GetQuizById(int quizId);
+        Task<Quiz> GetActiveQuiz(DateTime currentTime);
+
+        Task<int> InsertQuestion(Question question);
+        Task<int> UpdateQuestion(Question question);
+        Task<int> DeleteQuestion(int questionId);
+        Task<List<object>> GetQuestions();
+        Task<List<object>> GetQuestionsByQuiz(int quizId);
+        Task<object> GetQuestionById(int questionId);
+
+        Task<int> InsertOption(Options option);
+        Task<int> DeleteOptionsByQuestion(int questionId);
+
     }
 }

@@ -4,105 +4,284 @@ using ASP.NETCOREWEBAPICRUD.ServiceLayer;
 using Microsoft.AspNetCore.Http;
 using Newtonsoft.Json;
 using Microsoft.AspNetCore.Mvc;
+using ASP.NETCOREWEBAPICRUD.RepositoryLayer;
+using Microsoft.EntityFrameworkCore;
+using QuizManagementSystem.CommonLayer.Models;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace ASP.NETCOREWEBAPICRUD.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-
-
-
-
-    public class CrudApiController : ControllerBase
-    {
-
+    public class CrudController : ControllerBase
+    {  //n
+        
         public readonly ICrudAppSL _crudAppSL;
-        public readonly ILogger<CrudApiController> _logger;
-        public CrudApiController(ICrudAppSL crudAppSL, ILogger<CrudApiController> logger)
+        public readonly ILogger<CrudController> _logger;
+        public CrudController(ICrudAppSL crudAppSL, ILogger<CrudController> logger)
         {
             _crudAppSL = crudAppSL;
             _logger = logger;
         }
 
 
-
-        [HttpPost]
-        public async Task<IActionResult> AddInformation(AddInformationRequest request)
-        {
-            AddInformationResponse response = new AddInformationResponse();
-            _logger.LogInformation("Add information api calling in controller {@Request}", request);
-
-            try
-
-            {
-                response = await _crudAppSL.AddInformation(request);
-                if (!response.IsSuccess)
-                {
-                    return BadRequest(new { response.IsSuccess, response.Message });
-                }
-
-            }
-            catch (Exception ex)
-            {
-                response.IsSuccess = false;
-                response.Message = ex.Message;
-                _logger.LogError($"Addinformation error occured :Message {ex.Message}");
-                return BadRequest(new { response.IsSuccess, response.Message });
-
-            }
-            return Ok(new { response.IsSuccess, response.Message });
-        }
-
-
-
-
         [HttpPost("login")]
-        public async Task<IActionResult> Login(LoginRequest request)
+        //public async Task<IActionResult> Login(LoginRequest request)
+        //{
+        //    LoginResponse response = new LoginResponse();
+        //    try
+        //    {
+        //        response = await _crudAppSL.Login(request);
+        //        if (!response.IsSuccess)
+        //        {
+        //            return BadRequest(new { response.IsSuccess, response.Message });
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        response.IsSuccess = false;
+        //        response.Message = ex.Message;
+        //        _logger.LogError($"Login error: {ex.Message}");
+        //        return BadRequest(new { response.IsSuccess, response.Message });
+        //    }
+        //    return Ok(new { response.IsSuccess, response.Message });
+        //}
+
+        [HttpGet("questions")]
+        public async Task<ActionResult<IEnumerable<object>>> GetQuestions()
         {
-            LoginResponse response = new LoginResponse();
             try
             {
-                response = await _crudAppSL.Login(request);
-                if (!response.IsSuccess)
-                {
-                    return BadRequest(new { response.IsSuccess, response.Message });
-                }
+                var questions = await _crudAppSL.GetQuestions();
+                return Ok(questions);
             }
             catch (Exception ex)
             {
-                response.IsSuccess = false;
-                response.Message = ex.Message;
-                _logger.LogError($"Login error: {ex.Message}");
-                return BadRequest(new { response.IsSuccess, response.Message });
+                _logger.LogError($"Error fetching questions: {ex.Message}");
+                return StatusCode(500, "Internal server error");
             }
-            return Ok(new { response.IsSuccess, response.Message });
         }
 
+        [HttpGet("questions/quiz/{quizId}")]
+        public async Task<ActionResult<IEnumerable<object>>> GetQuestionsByQuiz(int quizId)
+        {
+            try
+            {
+                var questions = await _crudAppSL.GetQuestionsByQuiz(quizId);
+                return Ok(questions);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error fetching questions for quiz {quizId}: {ex.Message}");
+                return StatusCode(500, "Internal server error");
+            }
+        }
 
+        [HttpGet("questions/{id}")]
+        public async Task<ActionResult<object>> GetQuestion(int id)
+        {
+            try
+            {
+                var question = await _crudAppSL.GetQuestionById(id);
+                if (question == null) return NotFound();
+                return Ok(question);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error fetching question {id}: {ex.Message}");
+                return StatusCode(500, "Internal server error");
+            }
+        }
 
+        [HttpPost("questions")]
+        public async Task<ActionResult<object>> CreateQuestion([FromBody] JsonElement data)
+        {
+            try
+            {
+                if (data.ValueKind == JsonValueKind.Undefined || data.ValueKind == JsonValueKind.Null)
+                    return BadRequest("Request body is missing.");
 
+                if (!data.TryGetProperty("question", out var questionElement))
+                    return BadRequest("Missing 'question' in request body.");
+                if (!data.TryGetProperty("options", out var optionsElement))
+                    return BadRequest("Missing 'options' in request body.");
 
+                var question = JsonConvert.DeserializeObject<Question>(questionElement.GetRawText());
+                var options = JsonConvert.DeserializeObject<List<Options>>(optionsElement.GetRawText());
 
+                int questionId = await _crudAppSL.InsertQuestion(question);
+                foreach (var option in options)
+                {
+                    option.Question_ID = questionId;
+                    await _crudAppSL.InsertOption(option);
+                }
 
+                var createdQuestion = await _crudAppSL.GetQuestionById(questionId);
+                return CreatedAtAction(nameof(GetQuestion), new { id = questionId }, createdQuestion);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error creating question: {ex.Message}");
+                return StatusCode(500, "Internal server error");
+            }
+        }
 
+        [HttpPut("questions/{id}")]
+        public async Task<IActionResult> UpdateQuestion(int id, [FromBody] dynamic data)
+        {
+            try
+            {
+                var question = data.question.ToObject<Question>();
+                var options = data.options.ToObject<List<Options>>();
 
+                if (id != question.Question_ID) return BadRequest("Question ID mismatch");
 
+                await _crudAppSL.UpdateQuestion(question);
+                await _crudAppSL.DeleteOptionsByQuestion(id);
+                foreach (var option in options)
+                {
+                    option.Question_ID = id;
+                    await _crudAppSL.InsertOption(option);
+                }
 
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error updating question {id}: {ex.Message}");
+                return StatusCode(500, "Internal server error");
+            }
+        }
 
+        [HttpDelete("questions/{id}")]
+        public async Task<IActionResult> DeleteQuestion(int id)
+        {
+            try
+            {
+                var result = await _crudAppSL.DeleteQuestion(id);
+                if (result == 0) return NotFound();
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error deleting question {id}: {ex.Message}");
+                return StatusCode(500, "Internal server error");
+            }
+        }
 
+        // Quizzes
+        [HttpGet("quizzes")]
+        public async Task<ActionResult<IEnumerable<Quiz>>> GetQuizzes()
+        {
+            try
+            {
+                var quizzes = await _crudAppSL.GetQuizzes();
+                return Ok(quizzes);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error fetching quizzes: {ex.Message}");
+                return StatusCode(500, "Internal server error");
+            }
+        }
 
+        [HttpGet("quizzes/active")]
+        public async Task<ActionResult<Quiz>> GetActiveQuiz()
+        {
+            try
+            {
+                var now = DateTime.Now;
+                var quiz = await _crudAppSL.GetActiveQuiz(now);
+                if (quiz == null) return NotFound();
+                return Ok(quiz);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error fetching active quiz: {ex.Message}");
+                return StatusCode(500, "Internal server error");
+            }
+        }
 
+        [HttpGet("quizzes/{id}")]
+        public async Task<ActionResult<Quiz>> GetQuiz(int id)
+        {
+            try
+            {
+                var quiz = await _crudAppSL.GetQuizById(id);
+                if (quiz == null) return NotFound();
+                return Ok(quiz);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error fetching quiz {id}: {ex.Message}");
+                return StatusCode(500, "Internal server error");
+            }
+        }
 
+        [HttpPost("quizzes")]
+        public async Task<ActionResult<Quiz>> CreateQuiz([FromBody] Quiz quiz)
+        {
+            try
+            {
+                int quizId = await _crudAppSL.InsertQuiz(quiz);
+                var createdQuiz = await _crudAppSL.GetQuizById(quizId);
+                return CreatedAtAction(nameof(GetQuiz), new { id = quizId }, createdQuiz);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error creating quiz: {ex.Message}");
+                return StatusCode(500, "Internal server error");
+            }
+        }
 
+        [HttpPut("quizzes/{id}")]
+        public async Task<IActionResult> UpdateQuiz(int id, [FromBody] dynamic data)
+        {
+            try
+            {
+                var quiz = await _crudAppSL.GetQuizById(id);
+                if (quiz == null) return NotFound();
+
+                if (data.is_published != null)
+                {
+                    await _crudAppSL.UpdateQuizPublishStatus(id, data.is_published);
+                }
+                else
+                {
+                    quiz.Title = data.Title;
+                    quiz.Creation_Date = data.creation_Date;
+                    quiz.Start_Time = data.start_Time;
+                    quiz.End_Time = data.end_Time;
+                    quiz.No_of_Attempts = data.no_of_Attempts;
+                    quiz.Total_Marks = data.total_Marks;
+                    await _crudAppSL.UpdateQuiz(quiz);
+                }
+
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error updating quiz {id}: {ex.Message}");
+                return StatusCode(500, "Internal server error");
+            }
+        }
+
+        [HttpDelete("quizzes/{id}")]
+        public async Task<IActionResult> DeleteQuiz(int id)
+        {
+            try
+            {
+                var result = await _crudAppSL.DeleteQuiz(id);
+                if (result == 0) return NotFound();
+                return NoContent();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error deleting quiz {id}: {ex.Message}");
+                return StatusCode(500, "Internal server error");
+            }
+        }
     }
-
-
-
-
-
-
-
-
-
 }
     

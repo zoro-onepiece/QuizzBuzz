@@ -31,6 +31,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Update="wwwroot\js\final.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="Common_Utility\SqlQueries.xml">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

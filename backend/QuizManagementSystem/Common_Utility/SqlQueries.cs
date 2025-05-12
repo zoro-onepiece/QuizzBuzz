@@ -1,49 +1,264 @@
 ﻿using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Options;
+using MySqlConnector;
+using QuizManagementSystem.CommonLayer.Models;
 using System;
 using System.Collections.Generic;
 using System.Reflection.Metadata.Ecma335;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 
 namespace ASP.NETCOREWEBAPICRUD.Common_Utility
 {
     public class SqlQueries
     {
-        
-   
-        public static IConfiguration _configuration = new ConfigurationBuilder()
-    .AddXmlFile("Common_Utility/SqlQueries.xml", optional: false, reloadOnChange: true)
-    .Build();
+        private static readonly Dictionary<string, string> Queries = new Dictionary<string, string>();
+
         static SqlQueries()
         {
-            if (_configuration.GetChildren().Any())
+            try
             {
-                Console.WriteLine("Configuration loaded successfully.");
-                foreach (var key in _configuration.AsEnumerable())
+                var doc = XDocument.Load("Common_Utility/SqlQueries.xml");
+                foreach (var query in doc.Descendants("Query"))
                 {
-                    Console.WriteLine($"Key: {key.Key}, Value: {key.Value}");
+                    Queries[query.Attribute("name").Value] = query.Value.Trim();
                 }
+                Console.WriteLine("Queries loaded successfully from SqlQueries.xml.");
             }
-            else
+            catch (Exception ex)
             {
-                Console.WriteLine("Configuration failed to load.");
+                Console.WriteLine($"Failed to load queries: {ex.Message}");
             }
         }
 
-
-
-        public static string AddInformation
+        public static string GetQuery(string name)
         {
-            get
+            if (Queries.TryGetValue(name, out string query))
             {
-                var query = _configuration["AddInformation"];
-                // Add logging or debugging here to check the value
-                Console.WriteLine($"AddInformation query: {query}");
                 return query;
             }
+            throw new KeyNotFoundException($"Query '{name}' not found in SqlQueries.xml");
         }
 
+        // Quiz CRUD Methods
+        public static async Task<int> ExecuteInsertQuiz(MySqlConnection connection, Quiz quiz)
+        {
+            using var command = new MySqlCommand(GetQuery("InsertQuiz"), connection);
+                command.Parameters.AddWithValue("@QuizTitle", quiz.Title);
+            command.Parameters.AddWithValue("@CreationDate", quiz.Creation_Date);
+            command.Parameters.AddWithValue("@StartTime", quiz.Start_Time);
+            command.Parameters.AddWithValue("@EndTime", quiz.End_Time);
+            command.Parameters.AddWithValue("@NoOfAttempts", quiz.No_of_Attempts);
+            command.Parameters.AddWithValue("@TotalMarks", quiz.Total_Marks);
+            //command.Parameters.AddWithValue("@IsPublished", quiz.is_published);
+            return Convert.ToInt32(await command.ExecuteScalarAsync());
+        }
+
+        public static async Task<int> ExecuteUpdateQuiz(MySqlConnection connection, Quiz quiz)
+        {
+            using var command = new MySqlCommand(GetQuery("UpdateQuiz"), connection);
+            command.Parameters.AddWithValue("@QuizID", quiz.Quiz_ID);
+            command.Parameters.AddWithValue("@Title", quiz.Title);
+            command.Parameters.AddWithValue("@CreationDate", quiz.Creation_Date);
+            command.Parameters.AddWithValue("@StartTime", quiz.Start_Time);
+            command.Parameters.AddWithValue("@EndTime", quiz.End_Time);
+            command.Parameters.AddWithValue("@NoOfAttempts", quiz.No_of_Attempts);
+            command.Parameters.AddWithValue("@TotalMarks", quiz.Total_Marks);
+            command.Parameters.AddWithValue("@IsPublished", quiz.is_published);
+            return await command.ExecuteNonQueryAsync();
+        }
+
+        public static async Task<int> ExecuteUpdateQuizPublishStatus(MySqlConnection connection, int quizId, bool isPublished)
+        {
+            using var command = new MySqlCommand(GetQuery("UpdateQuizPublishStatus"), connection);
+            command.Parameters.AddWithValue("@QuizID", quizId);
+            command.Parameters.AddWithValue("@IsPublished", isPublished);
+            return await command.ExecuteNonQueryAsync();
+        }
+
+        public static async Task<int> ExecuteDeleteQuiz(MySqlConnection connection, int quizId)
+        {
+            using var command = new MySqlCommand(GetQuery("DeleteQuiz"), connection);
+            command.Parameters.AddWithValue("@QuizID", quizId);
+            return await command.ExecuteNonQueryAsync();
+        }
+
+        public static async Task<List<Quiz>> ExecuteGetQuizzes(MySqlConnection connection)
+        {
+            var quizzes = new List<Quiz>();
+            using var command = new MySqlCommand(GetQuery("GetQuizzes"), connection);
+            using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                quizzes.Add(new Quiz
+                {
+                    Quiz_ID = reader.GetInt32("Quiz_ID"),
+                    //Title = reader.GetString("Title"),
+                    Title = reader.IsDBNull(reader.GetOrdinal("Title")) ? null : reader.GetString("Title"),
+                    Creation_Date = reader.GetDateTime("Creation_Date"),
+                    Start_Time = reader.GetDateTime("Start_Time"),
+                    End_Time = reader.GetDateTime("End_Time"),
+                    No_of_Attempts = reader.GetInt32("No_of_Attempts"),
+                    Total_Marks = reader.GetInt32("Total_Marks"),
+                    is_published = reader.GetBoolean("is_published")
+                });
+            }
+            return quizzes;
+        }
+
+        public static async Task<Quiz> ExecuteGetQuizById(MySqlConnection connection, int quizId)
+        {
+            using var command = new MySqlCommand(GetQuery("GetQuizById"), connection);
+            command.Parameters.AddWithValue("@QuizID", quizId);
+            using var reader = await command.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                return new Quiz
+                {
+                    Quiz_ID = reader.GetInt32("Quiz_ID"),
+                    Title = reader.GetString("Title"),
+                    Creation_Date = reader.GetDateTime("Creation_Date"),
+                    Start_Time = reader.GetDateTime("Start_Time"),
+                    End_Time = reader.GetDateTime("End_Time"),
+                    No_of_Attempts = reader.GetInt32("No_of_Attempts"),
+                    Total_Marks = reader.GetInt32("Total_Marks"),
+                    is_published = reader.GetBoolean("is_published")
+                };
+            }
+            return null;
+        }
+
+        public static async Task<Quiz> ExecuteGetActiveQuiz(MySqlConnection connection, DateTime currentTime)
+        {
+            using var command = new MySqlCommand(GetQuery("GetActiveQuiz"), connection);
+            command.Parameters.AddWithValue("@CurrentTime", currentTime);
+            Console.WriteLine($"Executing GetActiveQuiz with CurrentTime: {currentTime}");
+            using var reader = await command.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                return new Quiz
+                {
+                    Quiz_ID = reader.GetInt32("Quiz_ID"),
+                    Title = reader.GetString("Title"),
+                    Creation_Date = reader.GetDateTime("Creation_Date"),
+                    Start_Time = reader.GetDateTime("Start_Time"),
+                    End_Time = reader.GetDateTime("End_Time"),
+                    No_of_Attempts = reader.GetInt32("No_of_Attempts"),
+                    Total_Marks = reader.GetInt32("Total_Marks"),
+                    is_published = reader.GetBoolean("is_published")
+                };
+            }
+            Console.WriteLine("No active quiz found.");
+            return null;
+        }
+
+        // Question CRUD Methods
+        public static async Task<int> ExecuteInsertQuestion(MySqlConnection connection, Question question)
+        {
+            using var command = new MySqlCommand(GetQuery("InsertQuestion"), connection);
+            command.Parameters.AddWithValue("@QuizID", question.Quiz_ID);
+            command.Parameters.AddWithValue("@Type", question.Type);
+            command.Parameters.AddWithValue("@Statement", question.Statement);
+            command.Parameters.AddWithValue("@CorrectAnswer", question.Correct_Answer);
+            command.Parameters.AddWithValue("@Marks", question.Marks);
+            return Convert.ToInt32(await command.ExecuteScalarAsync());
+        }
+
+        public static async Task<int> ExecuteUpdateQuestion(MySqlConnection connection, Question question)
+        {
+            using var command = new MySqlCommand(GetQuery("UpdateQuestion"), connection);
+            command.Parameters.AddWithValue("@QuestionID", question.Question_ID);
+            command.Parameters.AddWithValue("@QuizID", question.Quiz_ID);
+            command.Parameters.AddWithValue("@Type", question.Type);
+            command.Parameters.AddWithValue("@Statement", question.Statement);
+            command.Parameters.AddWithValue("@CorrectAnswer", question.Correct_Answer);
+            command.Parameters.AddWithValue("@Marks", question.Marks);
+            return await command.ExecuteNonQueryAsync();
+        }
+
+        public static async Task<int> ExecuteDeleteQuestion(MySqlConnection connection, int questionId)
+        {
+            using var command = new MySqlCommand(GetQuery("DeleteQuestion"), connection);
+            command.Parameters.AddWithValue("@QuestionID", questionId);
+            return await command.ExecuteNonQueryAsync();
+        }
+
+        public static async Task<List<object>> ExecuteGetQuestions(MySqlConnection connection)
+        {
+            var questions = new List<object>();
+            using var command = new MySqlCommand(GetQuery("GetQuestions"), connection);
+            using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                questions.Add(new
+                {
+                    Question_ID = reader.GetInt32("Question_ID"),
+                    Quiz_ID = reader.GetInt32("Quiz_ID"),
+                    Type = reader.GetString("Type"),
+                    Statement = reader.GetString("Statement"),
+                    Correct_Answer = reader.IsDBNull(reader.GetOrdinal("Correct_Answer")) ? null : reader.GetString("Correct_Answer"),
+                    Marks = reader.GetInt32("Marks")
+                });
+            }
+            return questions;
+        }
+
+        public static async Task<List<object>> ExecuteGetQuestionsByQuiz(MySqlConnection connection, int quizId)
+        {
+            var questions = new List<object>();
+            using var command = new MySqlCommand(GetQuery("GetQuestionsByQuiz"), connection);
+            command.Parameters.AddWithValue("@QuizID", quizId);
+            using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                questions.Add(new
+                {
+                    Question_ID = reader.GetInt32("Question_ID"),
+                    Quiz_ID = reader.GetInt32("Quiz_ID"),
+                    Type = reader.GetString("Type"),
+                    Statement = reader.GetString("Statement"),
+                    Correct_Answer = reader.IsDBNull(reader.GetOrdinal("Correct_Answer")) ? null : reader.GetString("Correct_Answer"),
+                    Marks = reader.GetInt32("Marks")
+                });
+            }
+            return questions;
+        }
+
+        public static async Task<object> ExecuteGetQuestionById(MySqlConnection connection, int questionId)
+        {
+            using var command = new MySqlCommand(GetQuery("GetQuestionById"), connection);
+            command.Parameters.AddWithValue("@QuestionID", questionId);
+            using var reader = await command.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                return new
+                {
+                    Question_ID = reader.GetInt32("Question_ID"),
+                    Quiz_ID = reader.GetInt32("Quiz_ID"),
+                    Type = reader.GetString("Type"),
+                    Statement = reader.GetString("Statement"),
+                    Correct_Answer = reader.IsDBNull(reader.GetOrdinal("Correct_Answer")) ? null : reader.GetString("Correct_Answer"),
+                    Marks = reader.GetInt32("Marks")
+                };
+            }
+            return null;
+        }
+
+        // Option CRUD Methods
+        public static async Task<int> ExecuteInsertOption(MySqlConnection connection, Options option) // Updated to Options class
+        {
+            using var command = new MySqlCommand(GetQuery("InsertOption"), connection);
+            command.Parameters.AddWithValue("@QuestionID", option.Question_ID);
+            command.Parameters.AddWithValue("@OptionText", option.Option_Text);
+            return await command.ExecuteNonQueryAsync();
+        }
+
+        public static async Task<int> ExecuteDeleteOptionsByQuestion(MySqlConnection connection, int questionId)
+        {
+            using var command = new MySqlCommand(GetQuery("DeleteOptionsByQuestion"), connection);
+            command.Parameters.AddWithValue("@QuestionID", questionId);
+            return await command.ExecuteNonQueryAsync();
+        }
 
     }
 }
