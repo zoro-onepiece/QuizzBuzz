@@ -399,3 +399,88 @@ document.addEventListener('DOMContentLoaded', () => {
       initializeStarRating();
   }
 });
+document.addEventListener('DOMContentLoaded', () => {
+    AOS.init(); // Initialize AOS animations
+
+    // Initialize teachers array from localStorage or default
+    let teachers = JSON.parse(localStorage.getItem('teachers')) || [
+        { id: 1, name: 'Samyan Qayyum Whala', subject: 'DataBase' },
+        { id: 2, name: 'Tazeem Haider', subject: 'Digital Logic Data' },
+        { id: 3, name: 'Taimoor Iqbal', subject: 'Calculus' }
+    ];
+
+    // Save teachers to localStorage
+    function saveTeachers() {
+        localStorage.setItem('teachers', JSON.stringify(teachers));
+    }
+
+    // Render teachers if teacher-list exists
+    function renderTeachers() {
+        const teacherList = document.getElementById('teacher-list');
+        if (teacherList) {
+            teacherList.innerHTML = '';
+            teachers.forEach((teacher, index) => {
+                const card = document.createElement('div');
+                card.className = 'col-md-4';
+                card.setAttribute('data-aos', 'fade-up');
+                card.setAttribute('data-aos-delay', index * 300);
+                card.innerHTML = `
+                    <div class="services p-4 bg-brand rounded-3 shadow-effect">
+                        <div class="iconbox rounded-3"><i class="fa-solid fa-${getIconForSubject(teacher.subject)}"></i></div>
+                        <h5 class="mt-4 mb-2">${teacher.name}</h5>
+                        <p class="lead mt-2 mb-4">${teacher.subject}</p>
+                        <a href="#" class="link-custom" onclick="registerForCourse(${teacher.id}, '${teacher.name}')">Register yourself</a>
+                    </div>
+                `;
+                teacherList.appendChild(card);
+            });
+        }
+    }
+
+    // Handle Add Teacher form submission if form exists
+    const addTeacherForm = document.getElementById('add-teacher-form');
+    if (addTeacherForm) {
+        addTeacherForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('teacher-name').value.trim();
+            const subject = document.getElementById('teacher-subject').value.trim();
+            if (name && subject) {
+                const newTeacher = {
+                    id: teachers.length ? Math.max(...teachers.map(t => t.id)) + 1 : 1,
+                    name,
+                    subject
+                };
+                teachers.push(newTeacher);
+                saveTeachers();
+                renderTeachers();
+                document.getElementById('add-teacher-form').reset();
+                alert('Teacher added successfully! View on homepage.');
+            } else {
+                alert('Please fill in all fields.');
+            }
+        });
+    }
+
+    // Map subjects to Font Awesome icons
+    function getIconForSubject(subject) {
+        const icons = {
+            'DataBase': 'feather-pointed',
+            'Digital Logic Data': 'pencil-ruler',
+            'Calculus': 'laptop-code'
+        };
+        return icons[subject] || 'chalkboard-teacher';
+    }
+
+    // Handle course registration
+    window.registerForCourse = function(teacherId, teacherName) {
+        const studentId = prompt(`Enter your Student ID or Email for ${teacherName}'s course:`);
+        if (studentId) {
+            alert(`Successfully registered ${studentId} for ${teacherName}'s course!`);
+        } else {
+            alert('Student ID is required!');
+        }
+    };
+
+    // Initial render
+    renderTeachers();
+});
