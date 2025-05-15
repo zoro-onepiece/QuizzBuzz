@@ -9,7 +9,7 @@
         public string Statement { get; set; }
 
         public List<Options> Options { get; set; } = new List<Options>();
-        public string Correct_Answer { get; set; }
+        public int Correct_Answer { get; set; }
         public int Marks { get; set; }
     }
     

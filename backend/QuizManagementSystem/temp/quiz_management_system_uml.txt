@@ -1,0 +1,168 @@
+@startuml Quiz Management System
+
+' Class definitions with proper visibility modifiers
+class Quiz {
+  +Quiz_ID: int
+  +Title: string
+  +Creation_Date: DateTime
+  +Start_Time: DateTime
+  +End_Time: DateTime
+  +No_of_Attempts: int
+  +Total_Marks: int
+  +is_published: bool
+}
+
+class Question {
+  +Question_ID: int
+  +Quiz_ID: int
+  +Type: string
+  +Statement: string
+  +Correct_Answer: int
+  +Marks: int
+}
+
+class Options {
+  +Option_ID: int
+  +Question_ID: int
+  +Option_Text: string
+  +Option_Number: int
+}
+
+class Student {
+  +regNumber: string
+  +firstname: string
+  +username: string
+  +email: string
+  -password: string
+  +isRegistered: bool
+  +attemptQuiz(quizId: int): void
+  +viewResults(quizId: int): void
+  +submitAnswers(quizId: int, answers: List): void
+}
+
+class Admin {
+  +adminId: int
+  +username: string
+  -password: string
+  +email: string
+  +createQuiz(quiz: Quiz): void
+  +publishQuiz(quizId: int): void
+  +addQuestion(quizId: int, question: Question): void
+  +editQuestion(questionId: int): void
+  +deleteQuestion(questionId: int): void
+  +viewAllStudents(): List<Student>
+  -validateQuizData(quiz: Quiz): bool
+}
+
+class User {
+  +Id: int
+  +Username: string
+  -Password: string
+}
+
+' Database context
+class AppDbContext {
+  +Users: DbSet<User>
+  +Questions: DbSet<Question>
+  +Quizzes: DbSet<Quiz>
+  +Students: DbSet<Student>
+  +Options: DbSet<Options>
+}
+
+' Service layer interfaces and implementations
+interface ICrudAppSL {
+  +GetAllQuizzes(): List<Quiz>
+  +GetQuizById(id: int): Quiz
+  +AddQuiz(quiz: Quiz): Quiz
+  +UpdateQuiz(quiz: Quiz): Quiz
+  +DeleteQuiz(id: int): bool
+  +GetQuestionsByQuizId(quizId: int): List<Question>
+  +AddQuestion(question: Question, options: List<Options>): Question
+  +DeleteQuestion(id: int): bool
+}
+
+class CrudAppSL {
+  -_crudAppRL: ICrudAppRL
+  +GetAllQuizzes(): List<Quiz>
+  +GetQuizById(id: int): Quiz
+  +AddQuiz(quiz: Quiz): Quiz
+  +UpdateQuiz(quiz: Quiz): Quiz
+  +DeleteQuiz(id: int): bool
+  +GetQuestionsByQuizId(quizId: int): List<Question>
+  +AddQuestion(question: Question, options: List<Options>): Question
+  +DeleteQuestion(id: int): bool
+  -ValidateQuizData(quiz: Quiz): bool
+}
+
+' Repository layer interfaces and implementations
+interface ICrudAppRL {
+  +GetAllQuizzes(): List<Quiz>
+  +GetQuizById(id: int): Quiz
+  +AddQuiz(quiz: Quiz): Quiz
+  +UpdateQuiz(quiz: Quiz): Quiz
+  +DeleteQuiz(id: int): bool
+  +GetQuestionsByQuizId(quizId: int): List<Question>
+  +AddQuestion(question: Question, options: List<Options>): Question
+  +DeleteQuestion(id: int): bool
+}
+
+class CrudAppRL {
+  -_appDbContext: AppDbContext
+  +GetAllQuizzes(): List<Quiz>
+  +GetQuizById(id: int): Quiz
+  +AddQuiz(quiz: Quiz): Quiz
+  +UpdateQuiz(quiz: Quiz): Quiz
+  +DeleteQuiz(id: int): bool
+  +GetQuestionsByQuizId(quizId: int): List<Question>
+  +AddQuestion(question: Question, options: List<Options>): Question
+  +DeleteQuestion(id: int): bool
+  -ExecuteDbQuery(query: string): object
+}
+
+' API Controllers
+class CrudApiController {
+  -_crudAppSL: ICrudAppSL
+  +GetQuizzes(): IActionResult
+  +GetQuiz(id: int): IActionResult
+  +CreateQuiz(quiz: Quiz): IActionResult
+  +UpdateQuiz(id: int, quiz: Quiz): IActionResult
+  +DeleteQuiz(id: int): IActionResult
+  +GetQuestionsByQuiz(quizId: int): IActionResult
+  +AddQuestion(data: object): IActionResult
+  +DeleteQuestion(id: int): IActionResult
+  -HandleError(error: Exception): IActionResult
+}
+
+' Relationships
+Quiz "1" *-- "many" Question : contains >
+Question "1" *-- "many" Options : has >
+
+Admin "1" --> "many" Quiz : creates >
+Student "many" --> "many" Quiz : attempts >
+
+CrudApiController --> ICrudAppSL : uses >
+ICrudAppSL <|.. CrudAppSL : implements
+CrudAppSL --> ICrudAppRL : uses >
+ICrudAppRL <|.. CrudAppRL : implements
+CrudAppRL --> AppDbContext : uses >
+
+' Client-side JavaScript (conceptual representation)
+class "Client-side JS" as ClientJS {
+  -currentQuizId: int
+  -questions: List<Question>
+  -optionCount: int
+  +loadQuizzes()
+  +editQuiz(id: int)
+  +deleteQuiz(id: int)
+  +loadQuestions()
+  -addOptionInput()
+  -updateQuestionForm()
+  +saveQuestion()
+  +startQuiz()
+  -loadQuestion()
+  +endQuiz()
+}
+
+ClientJS --> CrudApiController : API calls >
+
+@enduml 

@@ -51,11 +51,36 @@ namespace ASP.NETCOREWEBAPICRUD.ServiceLayer
         public async Task<int> UpdateQuestion(Question question) => await _crudAppRL.UpdateQuestion(question);
         public async Task<int> DeleteQuestion(int questionId) => await _crudAppRL.DeleteQuestion(questionId);
         public async Task<List<object>> GetQuestions() => await _crudAppRL.GetQuestions();
-        public async Task<List<object>> GetQuestionsByQuiz(int quizId) => await _crudAppRL.GetQuestionsByQuiz(quizId);
+        public async Task<List<object>> GetQuestionsByQuiz(int quizId)
+        {
+            var flatList = await _crudAppRL.GetQuestionsByQuiz(quizId);
+            var grouped = flatList
+                .GroupBy(r => ((dynamic)r).Question_ID)
+                .Select(g => new {
+                    question = new {
+                        question_ID = ((dynamic)g.First()).Question_ID,
+                        quiz_ID = ((dynamic)g.First()).Quiz_ID,
+                        type = ((dynamic)g.First()).Type,
+                        statement = ((dynamic)g.First()).Statement,
+                        correct_Answer = ((dynamic)g.First()).Correct_Answer,
+                        marks = ((dynamic)g.First()).Marks
+                    },
+                    options = g
+                        .Where(x => ((dynamic)x).Option_ID != null)
+                        .Select(x => new {
+                            option_ID = ((dynamic)x).Option_ID,
+                            option_Text = ((dynamic)x).Option_Text,
+                            question_ID = ((dynamic)x).Question_ID
+                        }).ToList()
+                })
+                .ToList<object>();
+            return grouped;
+        }
         public async Task<object> GetQuestionById(int questionId) => await _crudAppRL.GetQuestionById(questionId);
 
         public async Task<int> InsertOption(Options option) => await _crudAppRL.InsertOption(option);
         public async Task<int> DeleteOptionsByQuestion(int questionId) => await _crudAppRL.DeleteOptionsByQuestion(questionId);
+        public async Task<int> UpdateQuestionCorrectAnswer(int questionId, int correctOptionId) => await _crudAppRL.UpdateQuestionCorrectAnswer(questionId, correctOptionId);
 
 
 

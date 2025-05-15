@@ -27,5 +27,6 @@ namespace ASP.NETCOREWEBAPICRUD.ServiceLayer
         Task<int> InsertOption(Options option);
         Task<int> DeleteOptionsByQuestion(int questionId);
 
+        Task<int> UpdateQuestionCorrectAnswer(int questionId, int correctOptionId);
     }
 }

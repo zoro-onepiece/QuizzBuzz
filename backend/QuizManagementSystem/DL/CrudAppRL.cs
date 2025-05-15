@@ -111,6 +111,12 @@ namespace ASP.NETCOREWEBAPICRUD.RepositoryLayer
             using var connection = await _dbHelper.GetConnectionAsync();
             return await SqlQueries.ExecuteDeleteOptionsByQuestion(connection, questionId);
         }
+
+        public async Task<int> UpdateQuestionCorrectAnswer(int questionId, int correctOptionId)
+        {
+            using var connection = await _dbHelper.GetConnectionAsync();
+            return await SqlQueries.ExecuteUpdateQuestionCorrectAnswer(connection, questionId, correctOptionId);
+        }
     }
 }
 

@@ -110,11 +110,25 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
                 var question = JsonConvert.DeserializeObject<Question>(questionElement.GetRawText());
                 var options = JsonConvert.DeserializeObject<List<Options>>(optionsElement.GetRawText());
 
+                // Save question with placeholder correct answer
+                var originalCorrectAnswer = question.Correct_Answer;
+                question.Correct_Answer = 0;
                 int questionId = await _crudAppSL.InsertQuestion(question);
+
+                // Insert options and collect their IDs
+                var optionIdList = new List<int>();
                 foreach (var option in options)
                 {
                     option.Question_ID = questionId;
-                    await _crudAppSL.InsertOption(option);
+                    int optionId = await _crudAppSL.InsertOption(option);
+                    optionIdList.Add(optionId);
+                }
+
+                // Update question with the correct Option_ID for Correct_Answer
+                if (optionIdList.Count > 0 && originalCorrectAnswer >= 0 && originalCorrectAnswer < optionIdList.Count)
+                {
+                    int correctOptionId = optionIdList[originalCorrectAnswer];
+                    await _crudAppSL.UpdateQuestionCorrectAnswer(questionId, correctOptionId);
                 }
 
                 var createdQuestion = await _crudAppSL.GetQuestionById(questionId);

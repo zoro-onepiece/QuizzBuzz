@@ -196,7 +196,7 @@ namespace ASP.NETCOREWEBAPICRUD.Common_Utility
                     Quiz_ID = reader.GetInt32("Quiz_ID"),
                     Type = reader.GetString("Type"),
                     Statement = reader.GetString("Statement"),
-                    Correct_Answer = reader.IsDBNull(reader.GetOrdinal("Correct_Answer")) ? null : reader.GetString("Correct_Answer"),
+                    Correct_Answer = reader.IsDBNull(reader.GetOrdinal("Correct_Answer")) ? 0 : reader.GetInt32("Correct_Answer"),
                     Marks = reader.GetInt32("Marks")
                 });
             }
@@ -217,8 +217,10 @@ namespace ASP.NETCOREWEBAPICRUD.Common_Utility
                     Quiz_ID = reader.GetInt32("Quiz_ID"),
                     Type = reader.GetString("Type"),
                     Statement = reader.GetString("Statement"),
-                    Correct_Answer = reader.IsDBNull(reader.GetOrdinal("Correct_Answer")) ? null : reader.GetString("Correct_Answer"),
-                    Marks = reader.GetInt32("Marks")
+                    Correct_Answer = reader.IsDBNull(reader.GetOrdinal("Correct_Answer")) ? 0 : reader.GetInt32("Correct_Answer"),
+                    Marks = reader.GetInt32("Marks"),
+                    Option_ID = reader.IsDBNull(reader.GetOrdinal("Option_ID")) ? (int?)null : reader.GetInt32("Option_ID"),
+                    Option_Text = reader.IsDBNull(reader.GetOrdinal("Option_Text")) ? null : reader.GetString("Option_Text")
                 });
             }
             return questions;
@@ -237,7 +239,7 @@ namespace ASP.NETCOREWEBAPICRUD.Common_Utility
                     Quiz_ID = reader.GetInt32("Quiz_ID"),
                     Type = reader.GetString("Type"),
                     Statement = reader.GetString("Statement"),
-                    Correct_Answer = reader.IsDBNull(reader.GetOrdinal("Correct_Answer")) ? null : reader.GetString("Correct_Answer"),
+                    Correct_Answer = reader.IsDBNull(reader.GetOrdinal("Correct_Answer")) ? 0 : reader.GetInt32("Correct_Answer"),
                     Marks = reader.GetInt32("Marks")
                 };
             }
@@ -250,13 +252,23 @@ namespace ASP.NETCOREWEBAPICRUD.Common_Utility
             using var command = new MySqlCommand(GetQuery("InsertOption"), connection);
             command.Parameters.AddWithValue("@QuestionID", option.Question_ID);
             command.Parameters.AddWithValue("@OptionText", option.Option_Text);
-            return await command.ExecuteNonQueryAsync();
+            await command.ExecuteNonQueryAsync();
+            command.CommandText = "SELECT LAST_INSERT_ID();";
+            return Convert.ToInt32(await command.ExecuteScalarAsync());
         }
 
         public static async Task<int> ExecuteDeleteOptionsByQuestion(MySqlConnection connection, int questionId)
         {
             using var command = new MySqlCommand(GetQuery("DeleteOptionsByQuestion"), connection);
             command.Parameters.AddWithValue("@QuestionID", questionId);
+            return await command.ExecuteNonQueryAsync();
+        }
+
+        public static async Task<int> ExecuteUpdateQuestionCorrectAnswer(MySqlConnection connection, int questionId, int correctOptionId)
+        {
+            using var command = new MySqlCommand("UPDATE question SET Correct_Answer = @CorrectOptionId WHERE Question_ID = @QuestionId;", connection);
+            command.Parameters.AddWithValue("@CorrectOptionId", correctOptionId);
+            command.Parameters.AddWithValue("@QuestionId", questionId);
             return await command.ExecuteNonQueryAsync();
         }
 
