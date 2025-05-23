@@ -44,10 +44,9 @@ namespace ASP.NETCOREWEBAPICRUD.Common_Utility
         public static async Task<int> ExecuteInsertQuiz(MySqlConnection connection, Quiz quiz)
         {
             using var command = new MySqlCommand(GetQuery("InsertQuiz"), connection);
-                command.Parameters.AddWithValue("@QuizTitle", quiz.Title);
+            command.Parameters.AddWithValue("@QuizTitle", quiz.Title);
             command.Parameters.AddWithValue("@CreationDate", quiz.Creation_Date);
-            command.Parameters.AddWithValue("@StartTime", quiz.Start_Time);
-            command.Parameters.AddWithValue("@EndTime", quiz.End_Time);
+            command.Parameters.AddWithValue("@Duration", quiz.Duration);
             command.Parameters.AddWithValue("@NoOfAttempts", quiz.No_of_Attempts);
             command.Parameters.AddWithValue("@TotalMarks", quiz.Total_Marks);
             //command.Parameters.AddWithValue("@IsPublished", quiz.is_published);
@@ -58,10 +57,9 @@ namespace ASP.NETCOREWEBAPICRUD.Common_Utility
         {
             using var command = new MySqlCommand(GetQuery("UpdateQuiz"), connection);
             command.Parameters.AddWithValue("@QuizID", quiz.Quiz_ID);
-            command.Parameters.AddWithValue("@Title", quiz.Title);
+            command.Parameters.AddWithValue("@QuizTitle", quiz.Title);
             command.Parameters.AddWithValue("@CreationDate", quiz.Creation_Date);
-            command.Parameters.AddWithValue("@StartTime", quiz.Start_Time);
-            command.Parameters.AddWithValue("@EndTime", quiz.End_Time);
+            command.Parameters.AddWithValue("@Duration", quiz.Duration);
             command.Parameters.AddWithValue("@NoOfAttempts", quiz.No_of_Attempts);
             command.Parameters.AddWithValue("@TotalMarks", quiz.Total_Marks);
             command.Parameters.AddWithValue("@IsPublished", quiz.is_published);
@@ -93,11 +91,9 @@ namespace ASP.NETCOREWEBAPICRUD.Common_Utility
                 quizzes.Add(new Quiz
                 {
                     Quiz_ID = reader.GetInt32("Quiz_ID"),
-                    //Title = reader.GetString("Title"),
-                    Title = reader.IsDBNull(reader.GetOrdinal("Title")) ? null : reader.GetString("Title"),
+                    Title = reader.IsDBNull(reader.GetOrdinal("Title")) ? string.Empty : reader.GetString("Title"),
                     Creation_Date = reader.GetDateTime("Creation_Date"),
-                    Start_Time = reader.GetDateTime("Start_Time"),
-                    End_Time = reader.GetDateTime("End_Time"),
+                    Duration = reader.GetInt32("Duration"),
                     No_of_Attempts = reader.GetInt32("No_of_Attempts"),
                     Total_Marks = reader.GetInt32("Total_Marks"),
                     is_published = reader.GetBoolean("is_published")
@@ -118,8 +114,7 @@ namespace ASP.NETCOREWEBAPICRUD.Common_Utility
                     Quiz_ID = reader.GetInt32("Quiz_ID"),
                     Title = reader.GetString("Title"),
                     Creation_Date = reader.GetDateTime("Creation_Date"),
-                    Start_Time = reader.GetDateTime("Start_Time"),
-                    End_Time = reader.GetDateTime("End_Time"),
+                    Duration = reader.GetInt32("Duration"),
                     No_of_Attempts = reader.GetInt32("No_of_Attempts"),
                     Total_Marks = reader.GetInt32("Total_Marks"),
                     is_published = reader.GetBoolean("is_published")
@@ -141,8 +136,7 @@ namespace ASP.NETCOREWEBAPICRUD.Common_Utility
                     Quiz_ID = reader.GetInt32("Quiz_ID"),
                     Title = reader.GetString("Title"),
                     Creation_Date = reader.GetDateTime("Creation_Date"),
-                    Start_Time = reader.GetDateTime("Start_Time"),
-                    End_Time = reader.GetDateTime("End_Time"),
+                     Duration = reader.GetInt32("Duration"),
                     No_of_Attempts = reader.GetInt32("No_of_Attempts"),
                     Total_Marks = reader.GetInt32("Total_Marks"),
                     is_published = reader.GetBoolean("is_published")

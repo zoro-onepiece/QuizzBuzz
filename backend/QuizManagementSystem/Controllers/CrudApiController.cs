@@ -265,8 +265,7 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
                 {
                     quiz.Title = data.Title;
                     quiz.Creation_Date = data.creation_Date;
-                    quiz.Start_Time = data.start_Time;
-                    quiz.End_Time = data.end_Time;
+                    quiz.Duration = data.duration;
                     quiz.No_of_Attempts = data.no_of_Attempts;
                     quiz.Total_Marks = data.total_Marks;
                     await _crudAppSL.UpdateQuiz(quiz);

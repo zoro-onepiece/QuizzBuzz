@@ -5,11 +5,10 @@ namespace QuizManagementSystem.CommonLayer.Models
     public class Quiz
     {
         public int Quiz_ID { get; set; }
-        //[Required]
-        public string Title { get; set; }
+        [Required]
+        public string Title { get; set; } = string.Empty;
         public DateTime Creation_Date { get; set; }
-        public DateTime Start_Time { get; set; }
-        public DateTime End_Time { get; set; }
+        public int Duration { get; set; }
         public int No_of_Attempts { get; set; }
         
         public int Total_Marks { get; set; }

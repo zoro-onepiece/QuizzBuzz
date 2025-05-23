@@ -398,7 +398,17 @@
       loadReviews();
       initializeStarRating();
   }
+
+  // Add this after the DOMContentLoaded event
+  const addQuestionsBtn = document.getElementById('addQuestionsBtn');
+  if (addQuestionsBtn) {
+    addQuestionsBtn.addEventListener('click', function() {
+      // Call createQuizAndRedirect instead of generating quizId with Date.now()
+      createQuizAndRedirect();
+    });
+  }
 });
+
 document.addEventListener('DOMContentLoaded', () => {
     AOS.init(); // Initialize AOS animations
 
@@ -484,3 +494,44 @@ document.addEventListener('DOMContentLoaded', () => {
     // Initial render
     renderTeachers();
 });
+
+// Utility function for robust fetch error handling
+async function fetchWithErrorHandling(url, options) {
+    const response = await fetch(url, options);
+    if (!response.ok) {
+        let errorMsg = 'Request failed.';
+        try {
+            const errorData = await response.json();
+            errorMsg = errorData.message || JSON.stringify(errorData);
+        } catch {
+            errorMsg = await response.text();
+        }
+        throw new Error(errorMsg);
+    }
+    return response.json();
+}
+
+// In any quiz creation logic (example):
+function createQuizAndRedirect() {
+    const quizPayload = {
+        Title: document.getElementById('quizTitle').value,
+        Creation_Date: new Date().toISOString(),
+        Duration: parseInt(document.getElementById('quizDuration').value),
+        No_of_Attempts: parseInt(document.getElementById('quizAttempts').value),
+        Total_Marks: parseInt(document.getElementById('quizMarks').value),
+        is_published: false
+    };
+    fetchWithErrorHandling('/api/crud/quizzes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(quizPayload)
+    })
+    .then(data => {
+        if (data.Quiz_ID) {
+            window.location.href = `Questions.html?quizId=${data.Quiz_ID}`;
+        } else {
+            alert('Quiz created but no ID returned.');
+        }
+    })
+    .catch(err => alert('Quiz creation failed: ' + err.message));
+}

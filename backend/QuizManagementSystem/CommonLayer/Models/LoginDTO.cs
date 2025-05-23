@@ -1,15 +1,14 @@
-﻿namespace ASP.NETCOREWEBAPICRUD.CommonLayer.Models
-{
+﻿using System.ComponentModel.DataAnnotations;
 
-}
-public class LoginRequest
+namespace QuizManagementSystem.CommonLayer.Models
 {
-    public string Username { get; set; }
-    public string Password { get; set; }
-}
-
-public class LoginResponse
-{
-    public bool IsSuccess { get; set; }
-    public string Message { get; set; }
+    public class LoginDTO
+    {
+        [Required]
+        public string Username { get; set; } = string.Empty;
+        [Required]
+        public string Password { get; set; } = string.Empty;
+        public string Message { get; set; } = string.Empty;
+        public bool IsSuccess { get; set; }
+    }
 }

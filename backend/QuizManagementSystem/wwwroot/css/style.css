@@ -1,4 +1,4 @@
-:root {
+﻿:root {
     --color-body: black;
     --color-heading: black;
     --color-base: rgb(85, 55, 255);
@@ -378,4 +378,15 @@ text-align: end;
   font-size: 1.1rem !important;
   display: block !important;
   margin-bottom: 8px;
+}
+
+.btn-primary, .btn-primary:focus {
+    background-color: #80e9f7 !important;
+    border-color: #80e9f7 !important;
+    color: #000 !important;
+}
+.btn-primary:hover, .btn-primary:active {
+    background-color: var(--color-brand2) !important;
+    border-color: var(--color-brand2) !important;
+    color: #fff !important;
 }

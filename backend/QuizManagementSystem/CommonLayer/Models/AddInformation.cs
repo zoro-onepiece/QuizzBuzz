@@ -42,4 +42,27 @@ namespace ASP.NETCOREWEBAPICRUD.CommonLayer.Models
         public bool IsSuccess { get; set; }
         public int ID { get; set; }
     }
+
+    public class AddInformation
+    {
+        public int Information_ID { get; set; }
+        [Required]
+        public string UserName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        [Required]
+        [Phone]
+        public string MobileNumber { get; set; } = string.Empty;
+        [Required]
+        [EmailAddress]
+        public string EmailId { get; set; } = string.Empty;
+        [Required]
+        public string Gender { get; set; } = string.Empty;
+        public string Address { get; set; } = string.Empty;
+        public string City { get; set; } = string.Empty;
+        public string State { get; set; } = string.Empty;
+        public string Country { get; set; } = string.Empty;
+        public string ZipCode { get; set; } = string.Empty;
+        public string Message { get; set; } = string.Empty;
+        public bool IsSuccess { get; set; }
+    }
 }

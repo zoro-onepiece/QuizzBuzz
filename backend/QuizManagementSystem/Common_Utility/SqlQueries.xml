@@ -9,8 +9,8 @@
 
 	<Query name="InsertQuiz">
 		<![CDATA[
-		INSERT INTO quiz (Title, Creation_Date, Start_Time, End_Time, No_of_Attempts, Total_Marks)
-		VALUES (@QuizTitle, @CreationDate, @StartTime, @EndTime, @NoOfAttempts, @TotalMarks);
+		INSERT INTO quiz (Title, Creation_Date, Duration, No_of_Attempts, Total_Marks)
+		VALUES (@QuizTitle, @CreationDate, @Duration, @NoOfAttempts, @TotalMarks);
 		SELECT LAST_INSERT_ID() AS Quiz_ID;
 	]]>
 	</Query>
@@ -18,7 +18,7 @@
 	<Query name="UpdateQuiz">
 		<![CDATA[
 		UPDATE quiz
-		SET Title = @QuizTitle, Creation_Date = @CreationDate, Start_Time = @StartTime, End_Time = @EndTime,
+		SET Title = @QuizTitle, Creation_Date = @CreationDate, Duration = @Duration,
 		    No_of_Attempts = @NoOfAttempts, Total_Marks = @TotalMarks, is_published = @IsPublished
 		WHERE Quiz_ID = @QuizID;
 	]]>
@@ -42,8 +42,7 @@
 
 	<Query name="GetQuizzes">
 		<![CDATA[
-		SELECT Quiz_ID,title,Creation_Date,Start_Time, End_Time, No_of_Attempts
-	,Total_Marks, is_published from quiz;
+		SELECT Quiz_ID,Title,Creation_Date,Duration,No_of_Attempts,Total_Marks, is_published from quiz;
 	]]>
 	</Query>
 
