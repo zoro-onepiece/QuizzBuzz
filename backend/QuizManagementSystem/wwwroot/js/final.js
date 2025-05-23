@@ -535,3 +535,58 @@ function createQuizAndRedirect() {
     })
     .catch(err => alert('Quiz creation failed: ' + err.message));
 }
+
+// Add CSS for equal-sized action buttons
+document.addEventListener('DOMContentLoaded', function() {
+  const style = document.createElement('style');
+  style.innerHTML = `
+    .btn-action {
+      min-width: 90px;
+      margin-right: 8px;
+      font-weight: 500;
+    }
+    .btn-action:last-child { margin-right: 0; }
+    .action-cell { display: flex; gap: 8px; justify-content: center; }
+  `;
+  document.head.appendChild(style);
+});
+
+// Fetch and render quizzes from backend
+async function loadQuizzes() {
+  const tbody = document.getElementById('quizTableBody');
+  if (!tbody) return;
+  tbody.innerHTML = '<tr><td colspan="6">Loading...</td></tr>';
+  try {
+    const quizzes = await fetchWithErrorHandling('/api/crud/quizzes');
+    tbody.innerHTML = '';
+    quizzes.forEach(quiz => {
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td>${quiz.title}</td>
+        <td>${quiz.creation_Date ? new Date(quiz.creation_Date).toLocaleString() : ''}</td>
+        <td>${quiz.no_of_Attempts}</td>
+        <td>${quiz.total_Marks}</td>
+        <td>${quiz.is_published ? 'Yes' : 'No'}</td>
+        <td class="action-cell">
+          <button class="btn btn-warning btn-action" onclick="editQuiz(${quiz.quiz_ID})">Edit</button>
+          <button class="btn btn-danger btn-action" onclick="deleteQuiz(${quiz.quiz_ID})">Delete</button>
+        </td>
+      `;
+      tbody.appendChild(row);
+    });
+    if (quizzes.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6">No quizzes found.</td></tr>';
+    }
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6">Error loading quizzes: ${err.message}</td></tr>`;
+  }
+}
+
+// Dummy handlers for edit/delete (implement as needed)
+window.editQuiz = function(id) { alert('Edit Quiz ' + id); };
+window.deleteQuiz = function(id) { alert('Delete Quiz ' + id); };
+
+// Call loadQuizzes on page load if quizTableBody exists
+if (document.getElementById('quizTableBody')) {
+  loadQuizzes();
+}
