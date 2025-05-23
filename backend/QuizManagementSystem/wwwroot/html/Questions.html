@@ -62,7 +62,7 @@
                                             <button class="btn btn-brand w-100" style="height:56px;font-size:1.25rem;" data-bs-toggle="modal" data-bs-target="#addQuestionModal">Add New Question</button>
                                         </div>
                                         <div class="col-12 col-md-6">
-                                            <button class="btn btn-success w-100" style="height:56px;font-size:1.25rem;" onclick="saveQuizAndPromptPublish()">Save Quiz</button>
+                                            <button class="btn btn-success w-100" style="height:56px;font-size:1.25rem;" onclick="publishQuiz()">Publish Quiz</button>
                                         </div>
                                     </div>
                                     <div class="table-responsive">
@@ -133,11 +133,28 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                        <button type="button" class="btn btn-primary" onclick="saveQuestion()">Save Question</button>
+                        <button type="button" class="btn btn-lavender" onclick="saveQuestion()">Add Question</button>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+
+    <style>
+    .btn-lavender {
+        background-color: #b57edc !important; /* Lavender */
+        color: #fff !important;
+        border: none;
+        font-weight: bold;
+        min-width: 140px;
+        font-size: 1.1rem;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+        transition: background 0.2s, color 0.2s;
+    }
+    .btn-lavender:hover, .btn-lavender:focus {
+        background-color: #a259c4 !important;
+        color: #fff !important;
+    }
+    </style>
 </body>
 </html>

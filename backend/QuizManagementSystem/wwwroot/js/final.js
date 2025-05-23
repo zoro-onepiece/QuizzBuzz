@@ -582,9 +582,70 @@ async function loadQuizzes() {
   }
 }
 
-// Dummy handlers for edit/delete (implement as needed)
-window.editQuiz = function(id) { alert('Edit Quiz ' + id); };
-window.deleteQuiz = function(id) { alert('Delete Quiz ' + id); };
+// Command Pattern: Each button triggers a single, clear action (edit or delete)
+window.editQuiz = async function(id) {
+  try {
+    const quiz = await fetchWithErrorHandling(`/api/crud/quizzes/${id}`);
+    // Defensive: check all fields exist
+    const quizIdInput = document.getElementById('quizId');
+    const titleInput = document.getElementById('quizTitle');
+    const durationInput = document.getElementById('quizDuration');
+    const marksInput = document.getElementById('totalMarks');
+    const attemptsInput = document.getElementById('noOfAttempts');
+    if (!quizIdInput || !titleInput || !durationInput || !marksInput || !attemptsInput) {
+      alert('Quiz form fields are missing from the page!');
+      return;
+    }
+    quizIdInput.value = quiz.quiz_ID;
+    titleInput.value = quiz.title;
+    durationInput.value = quiz.duration;
+    marksInput.value = quiz.total_Marks;
+    attemptsInput.value = quiz.no_of_Attempts;
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('addQuizModal'));
+    modal.show();
+    // On Add Questions, update the quiz if quizId is set
+    document.getElementById('addQuestionsBtn').onclick = async function() {
+      // Defensive: check all fields again
+      if (!quizIdInput || !titleInput || !durationInput || !marksInput || !attemptsInput) {
+        alert('Quiz form fields are missing from the page!');
+        return;
+      }
+      const quizData = {
+        Quiz_ID: quiz.quiz_ID,
+        Title: titleInput.value,
+        Duration: parseInt(durationInput.value),
+        Total_Marks: parseInt(marksInput.value),
+        No_of_Attempts: parseInt(attemptsInput.value),
+        Creation_Date: quiz.creation_Date,
+        is_published: quiz.is_published
+      };
+      try {
+        await fetchWithErrorHandling(`/api/crud/quizzes/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(quizData)
+        });
+        modal.hide();
+        loadQuizzes();
+        window.location.href = `Questions.html?quizId=${id}`;
+      } catch (err) {
+        alert('Error updating quiz: ' + err.message);
+      }
+    };
+  } catch (err) {
+    alert('Error loading quiz: ' + err.message);
+  }
+};
+window.deleteQuiz = async function(id) {
+  if (!confirm('Are you sure you want to delete this quiz?')) return;
+  try {
+    await fetchWithErrorHandling(`/api/crud/quizzes/${id}`, { method: 'DELETE' });
+    loadQuizzes();
+  } catch (err) {
+    alert('Error deleting quiz: ' + err.message);
+  }
+};
 
 // Call loadQuizzes on page load if quizTableBody exists
 if (document.getElementById('quizTableBody')) {
