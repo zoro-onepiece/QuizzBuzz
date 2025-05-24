@@ -137,7 +137,9 @@ document.addEventListener('DOMContentLoaded', function () {
             correctAnswer = 1;
         }
         const questionId = document.getElementById('questionId').value;
+        // Always use PascalCase for backend
         const question = {
+            Question_ID: questionId ? parseInt(questionId) : undefined,
             Quiz_ID: quizId,
             Type: type,
             Statement: statement,
@@ -148,7 +150,6 @@ document.addEventListener('DOMContentLoaded', function () {
         try {
             if (questionId) {
                 // Update existing question
-                question.Question_ID = parseInt(questionId);
                 await fetchWithErrorHandling(`/api/crud/questions/${question.Question_ID}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
