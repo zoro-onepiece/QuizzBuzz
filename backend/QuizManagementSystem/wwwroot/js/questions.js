@@ -186,19 +186,29 @@ document.addEventListener('DOMContentLoaded', function () {
             let qNo = 1;
             questions.forEach(q => {
                 const question = q.question || {};
-                const options = (q.options || []).map(opt => opt.option_Text).join(', ');
+                const options = q.options || [];
+                // Find the correct answer text
+                let correctAnswerText = '';
+                if (options.length && (question.type === 'MCQ' || question.Type === 'MCQ' || question.type === 'TrueFalse' || question.Type === 'TrueFalse')) {
+                    // For MCQ/TrueFalse, Correct_Answer is the Option_ID
+                    const correctOption = options.find(opt => (opt.option_ID || opt.Option_ID) === (question.correct_Answer || question.Correct_Answer));
+                    correctAnswerText = correctOption ? (correctOption.option_Text || correctOption.Option_Text) : (question.correct_Answer || question.Correct_Answer);
+                } else {
+                    correctAnswerText = question.correct_Answer || question.Correct_Answer;
+                }
+                const optionsText = options.map(opt => opt.option_Text || opt.Option_Text).join(', ');
                 tbody.innerHTML += `
                     <tr>
                         <td>${qNo++}</td>
-                        <td>${question.quiz_ID ?? ''}</td>
-                        <td>${question.type ?? ''}</td>
-                        <td>${question.statement ?? ''}</td>
-                        <td>${options}</td>
-                        <td>${question.correct_Answer ?? ''}</td>
-                        <td>${question.marks ?? ''}</td>
+                        <td>${question.quiz_ID ?? question.Quiz_ID ?? ''}</td>
+                        <td>${question.type ?? question.Type ?? ''}</td>
+                        <td>${question.statement ?? question.Statement ?? ''}</td>
+                        <td>${optionsText}</td>
+                        <td>${correctAnswerText}</td>
+                        <td>${question.marks ?? question.Marks ?? ''}</td>
                         <td class="action-cell">
-                            <button class="btn btn-warning btn-action btn-edit-question" onclick="editQuestion(${question.question_ID})">Edit</button>
-                            <button class="btn btn-danger btn-action btn-delete-question" onclick="deleteQuestion(${question.question_ID})">Delete</button>
+                            <button class="btn btn-warning btn-action btn-edit-question" onclick="editQuestion(${question.question_ID || question.Question_ID})">Edit</button>
+                            <button class="btn btn-danger btn-action btn-delete-question" onclick="deleteQuestion(${question.question_ID || question.Question_ID})">Delete</button>
                         </td>
                     </tr>
                 `;
@@ -221,10 +231,11 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('questionText').value = question.statement || question.Statement;
             document.getElementById('marks').value = question.marks || question.Marks;
             updateQuestionForm();
-            if ((question.type || question.Type) === 'MCQ' && options.length) {
-                options.forEach((opt, idx) => {
-                    document.getElementById(`option${idx+1}`).value = opt.option_Text || opt.Option_Text;
-                });
+            if ((question.type || question.Type) === 'MCQ') {
+                // Always fill all 4 option fields, even if fewer options exist
+                for (let i = 1; i <= 4; i++) {
+                    document.getElementById(`option${i}`).value = options[i-1]?.option_Text || options[i-1]?.Option_Text || '';
+                }
                 document.getElementById('correctAnswer').value = question.correct_Answer || question.Correct_Answer;
             } else if ((question.type || question.Type) === 'TrueFalse') {
                 document.getElementById('correctAnswer').value = question.correct_Answer || question.Correct_Answer;
