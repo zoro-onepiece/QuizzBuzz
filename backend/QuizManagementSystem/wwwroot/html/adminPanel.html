@@ -148,7 +148,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                        <button type="button" class="btn btn-lavender" id="addQuestionsBtn">Add Questions</button>
+                        <button type="button" class="btn btn-add-questions" id="quizModalActionBtn"><span id="quizModalActionText">Add Questions</span></button>
                     </div>
                 </div>
             </div>
@@ -243,6 +243,34 @@
     }
     .btn-lavender:hover, .btn-lavender:focus {
         background-color: #a259c4 !important;
+        color: #fff !important;
+    }
+    .btn-add-questions {
+        background-color: #80e9f7 !important;
+        color: rgb(85, 55, 255) !important;
+        border: none;
+        font-weight: bold;
+        min-width: 140px;
+        font-size: 1.1rem;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+        transition: background 0.2s, color 0.2s;
+    }
+    .btn-add-questions:hover, .btn-add-questions:focus {
+        background-color: rgb(85, 55, 255) !important;
+        color: #fff !important;
+    }
+    .btn-save-quiz {
+        background-color: #80e9f7 !important;
+        color: rgb(85, 55, 255) !important;
+        border: none;
+        font-weight: bold;
+        min-width: 140px;
+        font-size: 1.1rem;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+        transition: background 0.2s, color 0.2s;
+    }
+    .btn-save-quiz:hover, .btn-save-quiz:focus {
+        background-color: rgb(85, 55, 255) !important;
         color: #fff !important;
     }
     </style>

@@ -495,61 +495,121 @@ document.addEventListener('DOMContentLoaded', () => {
     renderTeachers();
 });
 
-// Utility function for robust fetch error handling
+// Strategy Pattern: Robust error handling for all fetch calls
 async function fetchWithErrorHandling(url, options) {
     const response = await fetch(url, options);
+    let responseBody;
+    try {
+        responseBody = await response.clone().json();
+    } catch {
+        responseBody = await response.text();
+    }
     if (!response.ok) {
         let errorMsg = 'Request failed.';
-        try {
-            const errorData = await response.json();
-            errorMsg = errorData.message || JSON.stringify(errorData);
-        } catch {
-            errorMsg = await response.text();
+        if (typeof responseBody === 'object' && responseBody !== null) {
+            errorMsg = responseBody.message || JSON.stringify(responseBody);
+        } else if (typeof responseBody === 'string') {
+            errorMsg = responseBody;
         }
         throw new Error(errorMsg);
     }
-    return response.json();
+    return responseBody;
 }
 
-// In any quiz creation logic (example):
-function createQuizAndRedirect() {
-    const quizPayload = {
-        Title: document.getElementById('quizTitle').value,
+// Factory Method Pattern: Encapsulate quiz payload creation
+function createQuizPayload() {
+    const titleInput = document.getElementById('quizTitle');
+    const durationInput = document.getElementById('quizDuration');
+    const marksInput = document.getElementById('totalMarks');
+    const attemptsInput = document.getElementById('noOfAttempts');
+    if (!titleInput || !durationInput || !marksInput || !attemptsInput) {
+        alert('Quiz form fields are missing from the page!');
+        return null;
+    }
+    return {
+        Title: titleInput.value,
+        Duration: parseInt(durationInput.value),
+        Total_Marks: parseInt(marksInput.value),
+        No_of_Attempts: parseInt(attemptsInput.value),
         Creation_Date: new Date().toISOString(),
-        Duration: parseInt(document.getElementById('quizDuration').value),
-        No_of_Attempts: parseInt(document.getElementById('quizAttempts').value),
-        Total_Marks: parseInt(document.getElementById('quizMarks').value),
         is_published: false
     };
-    fetchWithErrorHandling('/api/crud/quizzes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(quizPayload)
-    })
-    .then(data => {
-        if (data.Quiz_ID) {
-            window.location.href = `Questions.html?quizId=${data.Quiz_ID}`;
-        } else {
-            alert('Quiz created but no ID returned.');
-        }
-    })
-    .catch(err => alert('Quiz creation failed: ' + err.message));
 }
 
-// Add CSS for equal-sized action buttons
-document.addEventListener('DOMContentLoaded', function() {
-  const style = document.createElement('style');
-  style.innerHTML = `
-    .btn-action {
-      min-width: 90px;
-      margin-right: 8px;
-      font-weight: 500;
+// Track modal mode: 'add' or 'edit'
+let quizModalMode = 'add';
+
+// Utility to set modal action button text and class
+function setQuizModalAction(isEdit) {
+    const btn = document.getElementById('quizModalActionBtn');
+    const text = document.getElementById('quizModalActionText');
+    if (!btn || !text) return;
+    if (isEdit) {
+        quizModalMode = 'edit';
+        btn.classList.remove('btn-add-questions');
+        btn.classList.add('btn-save-quiz');
+        text.textContent = 'Save Quiz';
+    } else {
+        quizModalMode = 'add';
+        btn.classList.remove('btn-save-quiz');
+        btn.classList.add('btn-add-questions');
+        text.textContent = 'Add Questions';
     }
-    .btn-action:last-child { margin-right: 0; }
-    .action-cell { display: flex; gap: 8px; justify-content: center; }
-  `;
-  document.head.appendChild(style);
-});
+}
+
+// When opening the modal for a new quiz
+const addQuizBtn = document.querySelector('[data-bs-target="#addQuizModal"]');
+if (addQuizBtn) {
+    addQuizBtn.addEventListener('click', function() {
+        setQuizModalAction(false); // Set to Add Questions for new quiz
+        // Optionally clear form fields here
+        document.getElementById('quizId').value = '';
+        document.getElementById('quizTitle').value = '';
+        document.getElementById('quizDuration').value = '';
+        document.getElementById('totalMarks').value = '';
+        document.getElementById('noOfAttempts').value = '';
+    });
+}
+
+// Modal action button handler
+const quizModalActionBtn = document.getElementById('quizModalActionBtn');
+if (quizModalActionBtn) {
+    quizModalActionBtn.onclick = async function() {
+        const quizIdInput = document.getElementById('quizId');
+        let quizId = quizIdInput && quizIdInput.value ? parseInt(quizIdInput.value) : null;
+        let quizPayload = createQuizPayload();
+        if (!quizPayload) return;
+        try {
+            if (quizModalMode === 'edit' && quizId) {
+                // Save Quiz: update existing quiz, refresh table, close modal
+                quizPayload.Quiz_ID = quizId;
+                await fetchWithErrorHandling(`/api/crud/quizzes/${quizId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(quizPayload)
+                });
+                const modal = bootstrap.Modal.getInstance(document.getElementById('addQuizModal'));
+                if (modal) modal.hide();
+                loadQuizzes();
+            } else {
+                // Add Questions: create new quiz, redirect to Questions.html
+                const data = await fetchWithErrorHandling('/api/crud/quizzes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(quizPayload)
+                });
+                quizId = data.quiz_ID || data.Quiz_ID;
+                if (quizId) {
+                    window.location.href = `Questions.html?quizId=${quizId}`;
+                } else {
+                    alert('Quiz creation failed!');
+                }
+            }
+        } catch (err) {
+            alert('Quiz creation or update failed: ' + err.message);
+        }
+    };
+}
 
 // Fetch and render quizzes from backend
 async function loadQuizzes() {
@@ -581,71 +641,6 @@ async function loadQuizzes() {
     tbody.innerHTML = `<tr><td colspan="6">Error loading quizzes: ${err.message}</td></tr>`;
   }
 }
-
-// Command Pattern: Each button triggers a single, clear action (edit or delete)
-window.editQuiz = async function(id) {
-  try {
-    const quiz = await fetchWithErrorHandling(`/api/crud/quizzes/${id}`);
-    // Defensive: check all fields exist
-    const quizIdInput = document.getElementById('quizId');
-    const titleInput = document.getElementById('quizTitle');
-    const durationInput = document.getElementById('quizDuration');
-    const marksInput = document.getElementById('totalMarks');
-    const attemptsInput = document.getElementById('noOfAttempts');
-    if (!quizIdInput || !titleInput || !durationInput || !marksInput || !attemptsInput) {
-      alert('Quiz form fields are missing from the page!');
-      return;
-    }
-    quizIdInput.value = quiz.quiz_ID;
-    titleInput.value = quiz.title;
-    durationInput.value = quiz.duration;
-    marksInput.value = quiz.total_Marks;
-    attemptsInput.value = quiz.no_of_Attempts;
-    // Show modal
-    const modal = new bootstrap.Modal(document.getElementById('addQuizModal'));
-    modal.show();
-    // On Add Questions, update the quiz if quizId is set
-    document.getElementById('addQuestionsBtn').onclick = async function() {
-      // Defensive: check all fields again
-      if (!quizIdInput || !titleInput || !durationInput || !marksInput || !attemptsInput) {
-        alert('Quiz form fields are missing from the page!');
-        return;
-      }
-      const quizData = {
-        Quiz_ID: quiz.quiz_ID,
-        Title: titleInput.value,
-        Duration: parseInt(durationInput.value),
-        Total_Marks: parseInt(marksInput.value),
-        No_of_Attempts: parseInt(attemptsInput.value),
-        Creation_Date: quiz.creation_Date,
-        is_published: quiz.is_published
-      };
-      try {
-        await fetchWithErrorHandling(`/api/crud/quizzes/${id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(quizData)
-        });
-        modal.hide();
-        loadQuizzes();
-        window.location.href = `Questions.html?quizId=${id}`;
-      } catch (err) {
-        alert('Error updating quiz: ' + err.message);
-      }
-    };
-  } catch (err) {
-    alert('Error loading quiz: ' + err.message);
-  }
-};
-window.deleteQuiz = async function(id) {
-  if (!confirm('Are you sure you want to delete this quiz?')) return;
-  try {
-    await fetchWithErrorHandling(`/api/crud/quizzes/${id}`, { method: 'DELETE' });
-    loadQuizzes();
-  } catch (err) {
-    alert('Error deleting quiz: ' + err.message);
-  }
-};
 
 // Call loadQuizzes on page load if quizTableBody exists
 if (document.getElementById('quizTableBody')) {
