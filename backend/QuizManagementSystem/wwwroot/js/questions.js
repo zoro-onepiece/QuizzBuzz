@@ -132,23 +132,24 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!tbody || isNaN(quizId)) return;
         tbody.innerHTML = '<tr><td colspan="8">Loading...</td></tr>';
         try {
-            const questions = await fetchWithErrorHandling(`/api/crud/questions?quizId=${quizId}`);
+            const questions = await fetchWithErrorHandling(`/api/crud/questions/quiz/${quizId}`);
             tbody.innerHTML = '';
             let qNo = 1;
             questions.forEach(q => {
-                const options = (q.Options || []).map(opt => opt.Option_Text).join(', ');
+                const question = q.question || {};
+                const options = (q.options || []).map(opt => opt.option_Text).join(', ');
                 tbody.innerHTML += `
                     <tr>
                         <td>${qNo++}</td>
-                        <td>${q.Quiz_ID}</td>
-                        <td>${q.Type}</td>
-                        <td>${q.Statement}</td>
+                        <td>${question.quiz_ID ?? ''}</td>
+                        <td>${question.type ?? ''}</td>
+                        <td>${question.statement ?? ''}</td>
                         <td>${options}</td>
-                        <td>${q.Correct_Answer}</td>
-                        <td>${q.Marks}</td>
+                        <td>${question.correct_Answer ?? ''}</td>
+                        <td>${question.marks ?? ''}</td>
                         <td class="action-cell">
-                            <button class="btn btn-warning btn-action" onclick="editQuestion(${q.Question_ID})">Edit</button>
-                            <button class="btn btn-danger btn-action" onclick="deleteQuestion(${q.Question_ID})">Delete</button>
+                            <button class="btn btn-warning btn-action btn-edit-question" onclick="editQuestion(${question.question_ID})">Edit</button>
+                            <button class="btn btn-danger btn-action btn-delete-question" onclick="deleteQuestion(${question.question_ID})">Delete</button>
                         </td>
                     </tr>
                 `;

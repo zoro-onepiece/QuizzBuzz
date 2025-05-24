@@ -385,6 +385,7 @@
   window.submitReview = submitReview;
   window.deleteReview = deleteReview;
   window.authenticateAdmin = authenticateAdmin;
+  window.deleteQuiz = deleteQuiz;
 
   // Initialize based on page
   if (document.getElementById('mcqTableBody')) {
@@ -628,8 +629,8 @@ async function loadQuizzes() {
         <td>${quiz.total_Marks}</td>
         <td>${quiz.is_published ? 'Yes' : 'No'}</td>
         <td class="action-cell">
-          <button class="btn btn-warning btn-action" onclick="editQuiz(${quiz.quiz_ID})">Edit</button>
-          <button class="btn btn-danger btn-action" onclick="deleteQuiz(${quiz.quiz_ID})">Delete</button>
+          <button class="btn btn-warning btn-action btn-edit-quiz" onclick="editQuiz(${quiz.quiz_ID})">Edit</button>
+          <button class="btn btn-danger btn-action btn-delete-quiz" onclick="deleteQuiz(${quiz.quiz_ID})">Delete</button>
         </td>
       `;
       tbody.appendChild(row);
@@ -646,3 +647,8 @@ async function loadQuizzes() {
 if (document.getElementById('quizTableBody')) {
   loadQuizzes();
 }
+
+// Remove old editQuiz logic and replace with redirect
+window.editQuiz = function(id) {
+    window.location.href = `Questions.html?quizId=${id}`;
+};
