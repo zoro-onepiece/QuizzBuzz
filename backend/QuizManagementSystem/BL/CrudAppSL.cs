@@ -84,6 +84,9 @@ namespace ASP.NETCOREWEBAPICRUD.ServiceLayer
 
         public async Task<int> InsertResult(Result result) => await _crudAppRL.InsertResult(result);
 
+        public async Task<int> InsertStudent(Student student) => await _crudAppRL.InsertStudent(student);
+        public async Task<int> InsertAdmin(Admin admin) => await _crudAppRL.InsertAdmin(admin);
+
 
 
 

@@ -16,7 +16,7 @@ namespace QuizManagementSystem.CommonLayer.Models
         [EmailAddress]
         public string email { get; set; } = string.Empty;
         public string lastname { get; set; } = string.Empty;
-        public string password { get; set; } = string.Empty;
+        public string password_hash { get; set; } = string.Empty;
         public bool is_active { get; set; }
         public bool isRegistered { get; set; } = false;
     }

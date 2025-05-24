@@ -30,5 +30,8 @@ namespace ASP.NETCOREWEBAPICRUD.ServiceLayer
         Task<int> UpdateQuestionCorrectAnswer(int questionId, int correctOptionId);
 
         Task<int> InsertResult(Result result);
+
+        Task<int> InsertStudent(Student student);
+        Task<int> InsertAdmin(Admin admin);
     }
 }

@@ -414,6 +414,52 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
                 return StatusCode(500, "Failed to submit result");
             }
         }
+
+        [HttpPost("register")]
+        public async Task<IActionResult> Register([FromBody] dynamic data)
+        {
+            try
+            {
+                string role = data.role;
+                if (role == "student")
+                {
+                    var student = new Student
+                    {
+                        regNumber = data.regNumber,
+                        firstname = data.First_Name,
+                        lastname = data.Last_Name,
+                        username = data.Username,
+                        email = data.Email,
+                        password_hash = data.Password
+                    };
+                    await _crudAppSL.InsertStudent(student);
+                    return Ok(new { message = "Student registered successfully!" });
+                }
+                else if (role == "teacher")
+                {
+                    var admin = new Admin
+                    {
+                        First_Name = data.First_Name,
+                        Last_Name = data.Last_Name,
+                        Username = data.Username,
+                        Email = data.Email,
+                        password_hash = data.Password,
+                        is_active = true
+                    };
+                    await _crudAppSL.InsertAdmin(admin);
+                    return Ok(new { message = "Teacher registered successfully!" });
+                }
+                else
+                {
+                    return BadRequest(new { message = "Invalid role." });
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error in registration: {ex.Message}");
+                return StatusCode(500, "Registration failed");
+            }
+        }
     }
 }
     

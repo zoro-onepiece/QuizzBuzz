@@ -131,6 +131,32 @@ namespace ASP.NETCOREWEBAPICRUD.RepositoryLayer
             command.Parameters.AddWithValue("@submit_time", result.submit_time);
             return await command.ExecuteNonQueryAsync();
         }
+
+        public async Task<int> InsertStudent(Student student)
+        {
+            using var connection = await _dbHelper.GetConnectionAsync();
+            using var command = new MySqlConnector.MySqlCommand(@"INSERT INTO student (regNumber, First_Name, Last_Name, Username, password_hash, email) VALUES (@regNumber, @First_Name, @Last_Name, @Username, @password_hash, @email);", connection);
+            command.Parameters.AddWithValue("@regNumber", student.regNumber);
+            command.Parameters.AddWithValue("@First_Name", student.firstname);
+            command.Parameters.AddWithValue("@Last_Name", student.lastname);
+            command.Parameters.AddWithValue("@Username", student.username);
+            command.Parameters.AddWithValue("@password_hash", student.password_hash);
+            command.Parameters.AddWithValue("@email", student.email);
+            return await command.ExecuteNonQueryAsync();
+        }
+
+        public async Task<int> InsertAdmin(Admin admin)
+        {
+            using var connection = await _dbHelper.GetConnectionAsync();
+            using var command = new MySqlConnector.MySqlCommand(@"INSERT INTO admin (First_Name, Last_Name, Username, Email, password_hash, is_active) VALUES (@First_Name, @Last_Name, @Username, @Email, @password_hash, @is_active);", connection);
+            command.Parameters.AddWithValue("@First_Name", admin.First_Name);
+            command.Parameters.AddWithValue("@Last_Name", admin.Last_Name);
+            command.Parameters.AddWithValue("@Username", admin.Username);
+            command.Parameters.AddWithValue("@Email", admin.Email);
+            command.Parameters.AddWithValue("@password_hash", admin.password_hash);
+            command.Parameters.AddWithValue("@is_active", admin.is_active);
+            return await command.ExecuteNonQueryAsync();
+        }
     }
 }
 
