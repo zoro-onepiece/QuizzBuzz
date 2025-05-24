@@ -142,12 +142,17 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
         }
 
         [HttpPut("questions/{id}")]
-        public async Task<IActionResult> UpdateQuestion(int id, [FromBody] dynamic data)
+        public async Task<IActionResult> UpdateQuestion(int id, [FromBody] System.Text.Json.JsonElement data)
         {
             try
             {
-                var question = data.question.ToObject<Question>();
-                var options = data.options.ToObject<List<Options>>();
+                if (!data.TryGetProperty("question", out var questionElement))
+                    return BadRequest("Missing 'question' in request body.");
+                if (!data.TryGetProperty("options", out var optionsElement))
+                    return BadRequest("Missing 'options' in request body.");
+
+                var question = Newtonsoft.Json.JsonConvert.DeserializeObject<Question>(questionElement.GetRawText());
+                var options = Newtonsoft.Json.JsonConvert.DeserializeObject<List<Options>>(optionsElement.GetRawText());
 
                 if (id != question.Question_ID) return BadRequest("Question ID mismatch");
 

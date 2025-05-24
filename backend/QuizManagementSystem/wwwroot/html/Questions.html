@@ -132,7 +132,7 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                        <button type="button" class="btn btn-lavender" onclick="saveQuestion()">Add Question</button>
+                        <button type="button" id="saveQuestionBtn" class="btn btn-save-question" onclick="saveQuestion()">Save</button>
                     </div>
                 </div>
             </div>
@@ -140,9 +140,9 @@
     </div>
 
     <style>
-    .btn-lavender {
-        background-color: #b57edc !important; /* Lavender */
-        color: #fff !important;
+    .btn-save-question {
+        background-color: #80e9f7 !important;
+        color: #1a1a2e !important; /* Use navbar text color (dark blue) */
         border: none;
         font-weight: bold;
         min-width: 140px;
@@ -150,10 +150,18 @@
         box-shadow: 0 2px 6px rgba(0,0,0,0.07);
         transition: background 0.2s, color 0.2s;
     }
-    .btn-lavender:hover, .btn-lavender:focus {
-        background-color: #a259c4 !important;
-        color: #fff !important;
+    .btn-save-question:hover, .btn-save-question:focus {
+        background-color: #212529 !important; /* navbar background */
+        color: #80e9f7 !important;
     }
+    .btn-edit-question, .btn-delete-question {
+        width: 100% !important;
+        min-width: 120px;
+        height: 44px;
+        font-size: 1.1rem;
+        margin-bottom: 8px;
+    }
+    .btn-delete-question { margin-bottom: 0; }
     </style>
 </body>
 </html>

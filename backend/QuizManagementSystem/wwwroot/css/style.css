@@ -390,3 +390,8 @@ text-align: end;
     border-color: var(--color-brand2) !important;
     color: #fff !important;
 }
+
+.btn-save-question:hover, .btn-save-question:focus {
+    background-color: #212529 !important; /* navbar background */
+    color: #80e9f7 !important;
+}

@@ -58,23 +58,57 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     };
 
-    // Utility function for robust fetch error handling
+    // Robust error handling for all fetch calls
     async function fetchWithErrorHandling(url, options) {
         const response = await fetch(url, options);
+        let responseBody = null;
+        if (response.status === 204) return null; // No Content
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+            try {
+                responseBody = await response.json();
+            } catch {
+                responseBody = null;
+            }
+        } else {
+            try {
+                responseBody = await response.text();
+            } catch {
+                responseBody = null;
+            }
+        }
         if (!response.ok) {
             let errorMsg = 'Request failed.';
-            try {
-                const errorData = await response.json();
-                errorMsg = errorData.message || JSON.stringify(errorData);
-            } catch {
-                errorMsg = await response.text();
+            if (typeof responseBody === 'object' && responseBody !== null) {
+                errorMsg = responseBody.message || JSON.stringify(responseBody);
+            } else if (typeof responseBody === 'string') {
+                errorMsg = responseBody;
             }
             throw new Error(errorMsg);
         }
-        return response.json();
+        return responseBody;
     }
 
-    // Save question to backend
+    // Track modal mode: 'add' or 'edit'
+    let questionModalMode = 'add';
+
+    // When opening modal for new question
+    const addQuestionBtn = document.querySelector('[data-bs-target="#addQuestionModal"]');
+    if (addQuestionBtn) {
+        addQuestionBtn.addEventListener('click', function() {
+            questionModalMode = 'add';
+            document.getElementById('addQuestionModalLabel').textContent = 'Add New Question';
+            document.getElementById('saveQuestionBtn').textContent = 'Save';
+            document.getElementById('saveQuestionBtn').onclick = saveQuestion;
+            document.getElementById('questionId').value = '';
+            document.getElementById('questionType').value = 'TrueFalse';
+            document.getElementById('questionText').value = '';
+            document.getElementById('marks').value = '';
+            updateQuestionForm();
+        });
+    }
+
+    // Save or update question
     window.saveQuestion = async function () {
         const urlParams = new URLSearchParams(window.location.search);
         const quizId = parseInt(urlParams.get('quizId'));
@@ -102,6 +136,7 @@ document.addEventListener('DOMContentLoaded', function () {
             options = [{ Option_Text: document.getElementById('option1').value, Option_Number: 1 }];
             correctAnswer = 1;
         }
+        const questionId = document.getElementById('questionId').value;
         const question = {
             Quiz_ID: quizId,
             Type: type,
@@ -111,13 +146,26 @@ document.addEventListener('DOMContentLoaded', function () {
             Options: options
         };
         try {
-            await fetchWithErrorHandling('/api/crud/questions', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ question, options })
-            });
-            alert('Question saved successfully!');
-            location.reload();
+            if (questionId) {
+                // Update existing question
+                question.Question_ID = parseInt(questionId);
+                await fetchWithErrorHandling(`/api/crud/questions/${question.Question_ID}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question, options })
+                });
+                bootstrap.Modal.getInstance(document.getElementById('addQuestionModal')).hide();
+                loadQuestions();
+            } else {
+                // Add new question
+                await fetchWithErrorHandling('/api/crud/questions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question, options })
+                });
+                alert('Question saved successfully!');
+                location.reload();
+            }
         } catch (err) {
             alert('Error saving question: ' + err.message);
         }
@@ -164,64 +212,34 @@ document.addEventListener('DOMContentLoaded', function () {
     // Command Pattern: Each button triggers a single, clear action (edit or delete)
     window.editQuestion = async function(id) {
         try {
-            const question = await fetchWithErrorHandling(`/api/crud/questions/${id}`);
-            document.getElementById('questionId').value = question.Question_ID;
-            document.getElementById('questionType').value = question.Type;
-            document.getElementById('questionText').value = question.Statement;
-            document.getElementById('marks').value = question.Marks;
+            const q = await fetchWithErrorHandling(`/api/crud/questions/${id}`);
+            const question = q.question || q;
+            const options = q.options || question.Options || [];
+            document.getElementById('questionId').value = question.question_ID || question.Question_ID;
+            document.getElementById('questionType').value = question.type || question.Type;
+            document.getElementById('questionText').value = question.statement || question.Statement;
+            document.getElementById('marks').value = question.marks || question.Marks;
             updateQuestionForm();
-            if (question.Type === 'MCQ' && question.Options) {
-                question.Options.forEach((opt, idx) => {
-                    document.getElementById(`option${idx+1}`).value = opt.Option_Text;
+            if ((question.type || question.Type) === 'MCQ' && options.length) {
+                options.forEach((opt, idx) => {
+                    document.getElementById(`option${idx+1}`).value = opt.option_Text || opt.Option_Text;
                 });
-                document.getElementById('correctAnswer').value = question.Correct_Answer;
-            } else if (question.Type === 'TrueFalse') {
-                document.getElementById('correctAnswer').value = question.Correct_Answer;
-            } else if (question.Type === 'QuestionAnswer' && question.Options) {
-                document.getElementById('option1').value = question.Options[0]?.Option_Text || '';
+                document.getElementById('correctAnswer').value = question.correct_Answer || question.Correct_Answer;
+            } else if ((question.type || question.Type) === 'TrueFalse') {
+                document.getElementById('correctAnswer').value = question.correct_Answer || question.Correct_Answer;
+            } else if ((question.type || question.Type) === 'QuestionAnswer' && options.length) {
+                document.getElementById('option1').value = options[0]?.option_Text || options[0]?.Option_Text || '';
             }
             // Show modal
             const modal = new bootstrap.Modal(document.getElementById('addQuestionModal'));
             modal.show();
-            // On Add Question, update the question if questionId is set
-            document.querySelector('.btn-lavender[onclick="saveQuestion()"]')?.addEventListener('click', async function handler() {
-                const type = document.getElementById('questionType').value;
-                const statement = document.getElementById('questionText').value;
-                const marks = parseInt(document.getElementById('marks').value);
-                let options = [];
-                let correctAnswer = 1;
-                if (type === 'MCQ') {
-                    for (let i = 1; i <= 4; i++) {
-                        options.push({ Option_Text: document.getElementById(`option${i}`).value, Option_Number: i });
-                    }
-                    correctAnswer = parseInt(document.getElementById('correctAnswer').value);
-                } else if (type === 'TrueFalse') {
-                    options = [
-                        { Option_Text: 'True', Option_Number: 1 },
-                        { Option_Text: 'False', Option_Number: 2 }
-                    ];
-                    correctAnswer = parseInt(document.getElementById('correctAnswer').value);
-                } else {
-                    options = [{ Option_Text: document.getElementById('option1').value, Option_Number: 1 }];
-                    correctAnswer = 1;
-                }
-                const updatedQuestion = {
-                    Question_ID: question.Question_ID,
-                    Quiz_ID: question.Quiz_ID,
-                    Type: type,
-                    Statement: statement,
-                    Correct_Answer: correctAnswer,
-                    Marks: marks,
-                    Options: options
-                };
-                await fetchWithErrorHandling(`/api/crud/questions/${id}`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ question: updatedQuestion, options })
-                });
-                modal.hide();
-                loadQuestions();
-            }, { once: true });
+            // Set Save button to update
+            const saveBtn = document.getElementById('saveQuestionBtn');
+            if (saveBtn) {
+                saveBtn.textContent = 'Save';
+                saveBtn.onclick = saveQuestion;
+            }
+            document.getElementById('addQuestionModalLabel').textContent = 'Edit Question';
         } catch (err) {
             alert('Error loading question: ' + err.message);
         }
@@ -229,21 +247,32 @@ document.addEventListener('DOMContentLoaded', function () {
     window.deleteQuestion = async function(id) {
         if (!confirm('Are you sure you want to delete this question?')) return;
         try {
-            await fetchWithErrorHandling(`/api/crud/questions/${id}`, { method: 'DELETE' });
+            const response = await fetch(`/api/crud/questions/${id}`, { method: 'DELETE' });
+            if (!response.ok && response.status !== 204) {
+                let msg = 'Request failed.';
+                try { msg = (await response.json()).message; } catch { msg = await response.text(); }
+                throw new Error(msg);
+            }
             loadQuestions();
         } catch (err) {
             alert('Error deleting question: ' + err.message);
         }
     };
-    // State Pattern: publishQuiz transitions quiz state from draft to published
+    // Publish quiz: only if not already published
     window.publishQuiz = async function() {
         const urlParams = new URLSearchParams(window.location.search);
         const quizId = parseInt(urlParams.get('quizId'));
         if (isNaN(quizId)) return alert('Invalid Quiz ID');
         try {
+            // Fetch quiz to check publish status
+            const quiz = await fetchWithErrorHandling(`/api/crud/quizzes/${quizId}`);
+            if (quiz.is_published) {
+                alert('Quiz is already published!');
+                return;
+            }
             await fetchWithErrorHandling(`/api/crud/quizzes/${quizId}/publish`, { method: 'POST' });
             alert('Quiz published!');
-            // Optionally redirect or update UI
+            // Optionally update UI
         } catch (err) {
             alert('Error publishing quiz: ' + err.message);
         }

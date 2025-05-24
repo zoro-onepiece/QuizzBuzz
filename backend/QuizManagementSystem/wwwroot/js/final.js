@@ -629,8 +629,8 @@ async function loadQuizzes() {
         <td>${quiz.total_Marks}</td>
         <td>${quiz.is_published ? 'Yes' : 'No'}</td>
         <td class="action-cell">
-          <button class="btn btn-warning btn-action btn-edit-quiz" onclick="editQuiz(${quiz.quiz_ID})">Edit</button>
-          <button class="btn btn-danger btn-action btn-delete-quiz" onclick="deleteQuiz(${quiz.quiz_ID})">Delete</button>
+          <button class="btn btn-warning btn-action btn-edit-quiz w-100 mb-2" onclick="editQuiz(${quiz.quiz_ID})">Edit</button>
+          <button class="btn btn-danger btn-action btn-delete-quiz w-100" onclick="deleteQuiz(${quiz.quiz_ID})">Delete</button>
         </td>
       `;
       tbody.appendChild(row);
@@ -651,4 +651,21 @@ if (document.getElementById('quizTableBody')) {
 // Remove old editQuiz logic and replace with redirect
 window.editQuiz = function(id) {
     window.location.href = `Questions.html?quizId=${id}`;
+};
+
+// Robust fetch for deleteQuiz (handle empty response and show alert)
+window.deleteQuiz = async function(id) {
+    if (!confirm('Are you sure you want to delete this quiz?')) return;
+    try {
+        const response = await fetch(`/api/crud/quizzes/${id}`, { method: 'DELETE' });
+        if (!response.ok && response.status !== 204) {
+            let msg = 'Request failed.';
+            try { msg = (await response.json()).message; } catch { msg = await response.text(); }
+            throw new Error(msg);
+        }
+        alert('Quiz deleted successfully!');
+        loadQuizzes();
+    } catch (err) {
+        alert('Error deleting quiz: ' + err.message);
+    }
 };
