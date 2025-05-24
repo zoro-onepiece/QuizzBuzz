@@ -58,19 +58,19 @@ namespace ASP.NETCOREWEBAPICRUD.ServiceLayer
                 .GroupBy(r => ((dynamic)r).Question_ID)
                 .Select(g => new {
                     question = new {
-                        question_ID = ((dynamic)g.First()).Question_ID,
-                        quiz_ID = ((dynamic)g.First()).Quiz_ID,
-                        type = ((dynamic)g.First()).Type,
-                        statement = ((dynamic)g.First()).Statement,
-                        correct_Answer = ((dynamic)g.First()).Correct_Answer,
-                        marks = ((dynamic)g.First()).Marks
+                        Question_ID = ((dynamic)g.First()).Question_ID,
+                        Quiz_ID = ((dynamic)g.First()).Quiz_ID,
+                        Type = ((dynamic)g.First()).Type,
+                        Statement = ((dynamic)g.First()).Statement,
+                        Correct_Answer = ((dynamic)g.First()).Correct_Answer,
+                        Marks = ((dynamic)g.First()).Marks
                     },
                     options = g
                         .Where(x => ((dynamic)x).Option_ID != null)
                         .Select(x => new {
-                            option_ID = ((dynamic)x).Option_ID,
-                            option_Text = ((dynamic)x).Option_Text,
-                            question_ID = ((dynamic)x).Question_ID
+                            Option_ID = ((dynamic)x).Option_ID,
+                            Option_Text = ((dynamic)x).Option_Text,
+                            Question_ID = ((dynamic)x).Question_ID
                         }).ToList()
                 })
                 .ToList<object>();
@@ -81,6 +81,8 @@ namespace ASP.NETCOREWEBAPICRUD.ServiceLayer
         public async Task<int> InsertOption(Options option) => await _crudAppRL.InsertOption(option);
         public async Task<int> DeleteOptionsByQuestion(int questionId) => await _crudAppRL.DeleteOptionsByQuestion(questionId);
         public async Task<int> UpdateQuestionCorrectAnswer(int questionId, int correctOptionId) => await _crudAppRL.UpdateQuestionCorrectAnswer(questionId, correctOptionId);
+
+        public async Task<int> InsertResult(Result result) => await _crudAppRL.InsertResult(result);
 
 
 

@@ -300,6 +300,120 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
                 return StatusCode(500, "Internal server error");
             }
         }
+
+        // --- Design Patterns for Quiz Management ---
+        // Factory Pattern: For creating Question objects from DB/API
+        public static class QuestionFactory
+        {
+            public static Question Create(dynamic dbRow)
+            {
+                return new Question
+                {
+                    Question_ID = dbRow.Question_ID ?? dbRow.question_ID ?? dbRow.question_id,
+                    Quiz_ID = dbRow.Quiz_ID ?? dbRow.quiz_ID ?? dbRow.quiz_id,
+                    Type = dbRow.Type ?? dbRow.type,
+                    Statement = dbRow.Statement ?? dbRow.statement,
+                    Marks = dbRow.Marks ?? dbRow.marks,
+                    Correct_Answer = dbRow.Correct_Answer ?? dbRow.correct_Answer ?? dbRow.correct_answer,
+                    Options = dbRow.Options ?? dbRow.options ?? new List<Options>()
+                };
+            }
+        }
+
+        // Iterator Pattern: For sequential access to questions
+        public class QuestionIterator
+        {
+            private readonly List<Question> _questions;
+            private int _position = 0;
+            public QuestionIterator(List<Question> questions) => _questions = questions;
+            public bool HasNext() => _position < _questions.Count;
+            public Question Next() => _questions[_position++];
+            public void Reset() => _position = 0;
+        }
+
+        // Strategy Pattern: For quiz marks validation
+        public interface IQuizValidationStrategy
+        {
+            bool Validate(Quiz quiz, List<Question> questions, out string error);
+        }
+        public class TotalMarksValidationStrategy : IQuizValidationStrategy
+        {
+            public bool Validate(Quiz quiz, List<Question> questions, out string error)
+            {
+                int sum = questions.Sum(q => q.Marks);
+                if (sum != quiz.Total_Marks)
+                {
+                    error = $"Total marks of all questions ({sum}) must equal quiz total marks ({quiz.Total_Marks}).";
+                    return false;
+                }
+                error = null;
+                return true;
+            }
+        }
+
+        // --- API Endpoints using patterns ---
+        [HttpGet("quizzes/{id}/questions")]
+        public async Task<IActionResult> GetQuizQuestions(int id)
+        {
+            var questions = await _crudAppSL.GetQuestionsByQuiz(id);
+            var result = questions.Select(q => {
+                dynamic dq = q;
+                var question = QuestionFactory.Create(dq.question);
+                question.Options = ((IEnumerable<object>)dq.options)
+                    .Select(opt => new Options {
+                        Option_ID = (int)(opt.GetType().GetProperty("option_ID")?.GetValue(opt) ?? 0),
+                        Option_Text = (string)(opt.GetType().GetProperty("option_Text")?.GetValue(opt) ?? string.Empty),
+                        Question_ID = (int)(opt.GetType().GetProperty("question_ID")?.GetValue(opt) ?? 0)
+                    }).ToList();
+                return new {
+                    question,
+                    options = question.Options
+                };
+            }).ToList();
+            return Ok(result);
+        }
+
+        [HttpPost("quizzes/{id}/publish")]
+        public async Task<IActionResult> PublishQuiz(int id)
+        {
+            var quiz = await _crudAppSL.GetQuizById(id);
+            if (quiz == null) return NotFound("Quiz not found.");
+            if (quiz.is_published) return BadRequest("Quiz is already published.");
+            var questions = await _crudAppSL.GetQuestionsByQuiz(id);
+            var questionList = questions.Select(q => {
+                dynamic dq = q;
+                var question = QuestionFactory.Create(dq.question);
+                question.Options = ((IEnumerable<object>)dq.options)
+                    .Select(opt => new Options {
+                        Option_ID = (int)(opt.GetType().GetProperty("option_ID")?.GetValue(opt) ?? 0),
+                        Option_Text = (string)(opt.GetType().GetProperty("option_Text")?.GetValue(opt) ?? string.Empty),
+                        Question_ID = (int)(opt.GetType().GetProperty("question_ID")?.GetValue(opt) ?? 0)
+                    }).ToList();
+                return question;
+            }).OfType<Question>().ToList();
+            // Use Strategy Pattern for validation
+            IQuizValidationStrategy validation = new TotalMarksValidationStrategy();
+            if (!validation.Validate(quiz, questionList, out var error))
+                return BadRequest(error);
+            await _crudAppSL.UpdateQuizPublishStatus(id, true);
+            return Ok("Quiz published!");
+        }
+
+        [HttpPost("results")]
+        public async Task<IActionResult> SubmitResult([FromBody] Result result)
+        {
+            try
+            {
+                // Insert result into DB (implement this in your service/repo layer)
+                await _crudAppSL.InsertResult(result);
+                return Ok(new { message = "Result submitted successfully" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error submitting result: {ex.Message}");
+                return StatusCode(500, "Failed to submit result");
+            }
+        }
     }
 }
     

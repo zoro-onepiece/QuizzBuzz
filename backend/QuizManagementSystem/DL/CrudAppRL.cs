@@ -117,6 +117,20 @@ namespace ASP.NETCOREWEBAPICRUD.RepositoryLayer
             using var connection = await _dbHelper.GetConnectionAsync();
             return await SqlQueries.ExecuteUpdateQuestionCorrectAnswer(connection, questionId, correctOptionId);
         }
+
+        public async Task<int> InsertResult(Result result)
+        {
+            using var connection = await _dbHelper.GetConnectionAsync();
+            using var command = new MySqlConnector.MySqlCommand(@"INSERT INTO result (regNumber, Quiz_ID, Result_Date, Obtained_Marks, attempt_number, start_time, submit_time) VALUES (@regNumber, @Quiz_ID, @Result_Date, @Obtained_Marks, @attempt_number, @start_time, @submit_time);", connection);
+            command.Parameters.AddWithValue("@regNumber", result.regNumber);
+            command.Parameters.AddWithValue("@Quiz_ID", result.Quiz_ID);
+            command.Parameters.AddWithValue("@Result_Date", result.Result_Date);
+            command.Parameters.AddWithValue("@Obtained_Marks", result.Obtained_Marks);
+            command.Parameters.AddWithValue("@attempt_number", result.attempt_number);
+            command.Parameters.AddWithValue("@start_time", result.start_time);
+            command.Parameters.AddWithValue("@submit_time", result.submit_time);
+            return await command.ExecuteNonQueryAsync();
+        }
     }
 }
 

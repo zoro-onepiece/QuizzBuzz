@@ -1,4 +1,18 @@
-﻿document.addEventListener('DOMContentLoaded', () => {
+﻿// Define blockKeyboardShortcuts globally for testpanel.html and all pages
+function blockKeyboardShortcuts(event) {
+    const blockedKeys = ['F5', 'F11', 'F12', 'Tab', 'PrintScreen', 'ContextMenu'];
+    const blockedCtrlKeys = ['KeyC', 'KeyV', 'KeyT', 'KeyN', 'KeyR', 'KeyW', 'KeyS', 'KeyP', 'KeyU'];
+    const blockedAltKeys = ['Tab', 'ArrowLeft', 'ArrowRight'];
+    if (blockedKeys.includes(event.key) ||
+        (event.ctrlKey && blockedCtrlKeys.includes(event.code)) ||
+        (event.altKey && blockedAltKeys.includes(event.code))) {
+        event.preventDefault();
+        event.stopPropagation();
+        return false;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
   // Initialize AOS
   AOS.init();
 
@@ -238,28 +252,14 @@
   let timerInterval;
   let timeLeft;
 
-  function blockKeyboardShortcuts(event) {
-      const blockedKeys = ['F5', 'F11', 'F12', 'Tab', 'PrintScreen', 'ContextMenu'];
-      const blockedCtrlKeys = ['KeyC', 'KeyV', 'KeyT', 'KeyN', 'KeyR', 'KeyW', 'KeyS', 'KeyP', 'KeyU'];
-      const blockedAltKeys = ['Tab', 'ArrowLeft', 'ArrowRight'];
-
-      if (blockedKeys.includes(event.key) ||
-          (event.ctrlKey && blockedCtrlKeys.includes(event.code)) ||
-          (event.altKey && blockedAltKeys.includes(event.code))) {
-          event.preventDefault();
-          event.stopPropagation();
-          return false;
-      }
-  }
-
-  function startQuiz() {
+  function startQuiz(duration) {
       if (mcqs.length === 0) {
           alert('No MCQs available. Please add some MCQs in the admin panel.');
           return;
       }
       document.getElementById('results').style.display = 'none';
       document.getElementById('mcq-content').style.display = 'block';
-      timeLeft = quizSettings.quizDuration;
+      timeLeft = duration * 60;
       startTimer();
       loadQuestion();
       window.addEventListener('beforeunload', preventNavigation);
@@ -320,17 +320,21 @@
       clearInterval(timerInterval);
       document.getElementById('mcq-content').style.display = 'none';
       document.getElementById('results').style.display = 'block';
-      let score = 0;
+      let score = calculateScore();
       const resultsContent = document.getElementById('results-content');
       resultsContent.innerHTML = '<h3>Your Results</h3>';
       mcqs.forEach((mcq, index) => {
           const userAnswer = answers[index];
-          const isCorrect = userAnswer === mcq.correctAnswer;
-          if (isCorrect) score++;
+          const options = mcq.options || [];
+          const correctIndex = (mcq.correctAnswer || 1) - 1;
+          const userIndex = userAnswer ? userAnswer - 1 : -1;
+          const correctText = options[correctIndex] || '';
+          const userText = userIndex >= 0 ? options[userIndex] || 'Not answered' : 'Not answered';
+          const isCorrect = userIndex === correctIndex;
           resultsContent.innerHTML += `
               <p>Question ${index + 1}: ${mcq.question}<br>
-              Your Answer: ${userAnswer ? mcq.options[userAnswer - 1] : 'Not answered'}<br>
-              Correct Answer: ${mcq.options[mcq.correctAnswer - 1]}<br>
+              Your Answer: ${userText}<br>
+              Correct Answer: ${correctText}<br>
               Status: ${isCorrect ? 'Correct' : 'Incorrect'}</p>
           `;
       });
@@ -342,7 +346,7 @@
   function restartQuiz() {
       currentQuestionIndex = 0;
       answers = {};
-      startQuiz();
+      startQuiz(quizSettings.quizDuration / 60);
   }
 
   // Event Listeners for Test Panel
@@ -393,7 +397,7 @@
       loadStudents();
   }
   if (document.getElementById('testpanel')) {
-      startQuiz();
+      startQuiz(quizSettings.quizDuration / 60);
   }
   if (document.getElementById('reviews')) {
       loadReviews();
@@ -482,7 +486,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return icons[subject] || 'chalkboard-teacher';
     }
 
-    // Handle course registration
+
     window.registerForCourse = function(teacherId, teacherName) {
         const studentId = prompt(`Enter your Student ID or Email for ${teacherName}'s course:`);
         if (studentId) {
@@ -669,3 +673,222 @@ window.deleteQuiz = async function(id) {
         alert('Error deleting quiz: ' + err.message);
     }
 };
+
+// Test Panel Functions (override for testpanel.html to always use quizId=1 for testing)
+if (window.location.pathname.includes('testpanel.html')) {
+    // Iterator Pattern: for navigating questions
+    window.currentQuestionIndex = 0;
+    window.answers = {};
+    window.activeQuestions = [];
+    window.activeQuiz = null;
+    let timerInterval;
+    let timeLeft = 0;
+
+    // Strategy Pattern: for scoring (simple correct/incorrect)
+    function calculateScore() {
+        let score = 0;
+        window.activeQuestions.forEach((q, idx) => {
+            const options = q.Options || q.options || [];
+            const correctIndex = (q.Correct_Answer || q.correct_Answer || q.correct_answer || 1) - 1;
+            const userIndex = window.answers[idx] ? window.answers[idx] - 1 : -1;
+            const correctOption = (correctIndex >= 0 && correctIndex < options.length) ? options[correctIndex] : null;
+            const userOption = (userIndex >= 0 && userIndex < options.length) ? options[userIndex] : null;
+            if (
+                userOption &&
+                correctOption &&
+                (userOption.Option_Text || userOption.option_Text) === (correctOption.Option_Text || correctOption.option_Text)
+            ) {
+                score += q.Marks || q.marks || 1;
+            }
+        });
+        return score;
+    }
+
+    function startQuiz(duration) {
+        // Creational: quiz and questions already created from backend
+        if (!window.activeQuestions || window.activeQuestions.length === 0) {
+            document.getElementById('mcq-content').innerHTML = '<div class="alert alert-warning">No questions found for this quiz.</div>';
+            return;
+        }
+        document.getElementById('results').style.display = 'none';
+        document.getElementById('mcq-content').style.display = 'block';
+        timeLeft = duration * 60;
+        startTimer();
+        loadQuestion();
+        window.addEventListener('beforeunload', preventNavigation);
+        history.pushState(null, null, location.href);
+        window.addEventListener('popstate', () => history.pushState(null, null, location.href));
+        document.addEventListener('keydown', blockKeyboardShortcuts);
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                endQuiz();
+                return;
+            }
+            timeLeft--;
+            const hours = Math.floor(timeLeft / 3600);
+            const minutes = Math.floor((timeLeft % 3600) / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer').textContent =
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }, 1000);
+    }
+
+    function preventNavigation(event) {
+        event.preventDefault();
+        event.returnValue = 'Leaving the page will end your quiz. Are you sure?';
+    }
+
+    function loadQuestion() {
+        const question = window.activeQuestions[window.currentQuestionIndex];
+        document.getElementById('question-counter').textContent = `Question ${window.currentQuestionIndex + 1} of ${window.activeQuestions.length}`;
+        document.getElementById('question-text').textContent = question.Statement || question.statement || '';
+        const optionsDiv = document.getElementById('options');
+        optionsDiv.innerHTML = '';
+        (question.Options || []).forEach((option, index) => {
+            const label = option.Option_Text || option.option_Text || option.text || '';
+            const div = document.createElement('div');
+            div.className = 'form-check';
+            div.innerHTML = `
+                <input class="form-check-input" type="radio" name="option" id="option${index}" value="${index + 1}" ${window.answers[window.currentQuestionIndex] == index + 1 ? 'checked' : ''}>
+                <label class="form-check-label" for="option${index}">${label}</label>
+            `;
+            optionsDiv.appendChild(div);
+        });
+        document.getElementById('prev-btn').disabled = window.currentQuestionIndex === 0;
+        document.getElementById('next-btn').disabled = window.currentQuestionIndex === window.activeQuestions.length - 1;
+        document.getElementById('skip-btn').disabled = window.currentQuestionIndex === window.activeQuestions.length - 1;
+        document.querySelectorAll('input[name="option"]').forEach(input => {
+            input.addEventListener('change', () => {
+                window.answers[window.currentQuestionIndex] = parseInt(input.value);
+            });
+        });
+    }
+
+    function endQuiz() {
+        clearInterval(timerInterval);
+        document.getElementById('mcq-content').style.display = 'none';
+        document.getElementById('results').style.display = 'block';
+        let score = calculateScore();
+        const resultsContent = document.getElementById('results-content');
+        resultsContent.innerHTML = '<h3>Your Results</h3>';
+        window.activeQuestions.forEach((q, index) => {
+            const userAnswer = window.answers[index];
+            const options = q.Options || q.options || [];
+            const correctIndex = (q.Correct_Answer || q.correct_Answer || q.correct_answer || 1) - 1;
+            const userIndex = userAnswer ? userAnswer - 1 : -1;
+            const correctOption = (correctIndex >= 0 && correctIndex < options.length) ? options[correctIndex] : null;
+            const userOption = (userIndex >= 0 && userIndex < options.length) ? options[userIndex] : null;
+            const correctText = correctOption ? (correctOption.Option_Text || correctOption.option_Text || '') : '';
+            const userText = userOption ? (userOption.Option_Text || userOption.option_Text || '') : 'Not answered';
+            const isCorrect = userIndex === correctIndex && userOption && correctOption && (userOption.Option_Text || userOption.option_Text) === (correctOption.Option_Text || correctOption.option_Text);
+            resultsContent.innerHTML += `
+                <p>Question ${index + 1}: ${q.Statement || q.statement || ''}<br>
+                Your Answer: ${userText}<br>
+                Correct Answer: ${correctText}<br>
+                Status: ${isCorrect ? 'Correct' : 'Incorrect'}</p>
+            `;
+        });
+        resultsContent.innerHTML += `<h4>Final Score: ${score}/${window.activeQuestions.reduce((sum, q) => sum + (q.Marks || q.marks || 1), 0)}</h4>`;
+        // Submit result to backend
+        const quizId = window.activeQuiz.quiz_ID || window.activeQuiz.Quiz_ID;
+        const startTime = window.quizStartTime || Date.now();
+        const submitTime = Date.now();
+        submitQuizResult(score, window.activeQuestions.reduce((sum, q) => sum + (q.Marks || q.marks || 1), 0), quizId, startTime, submitTime);
+        window.removeEventListener('beforeunload', preventNavigation);
+        document.removeEventListener('keydown', blockKeyboardShortcuts);
+    }
+
+    // Button event listeners
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('prev-btn').onclick = function() {
+            if (window.currentQuestionIndex > 0) {
+                window.currentQuestionIndex--;
+                loadQuestion();
+            }
+        };
+        document.getElementById('next-btn').onclick = function() {
+            if (window.currentQuestionIndex < window.activeQuestions.length - 1) {
+                window.currentQuestionIndex++;
+                loadQuestion();
+            }
+        };
+        document.getElementById('skip-btn').onclick = function() {
+            if (window.currentQuestionIndex < window.activeQuestions.length - 1) {
+                window.currentQuestionIndex++;
+                loadQuestion();
+            }
+        };
+        const submitBtn = document.getElementById('submit-btn');
+        if (submitBtn) {
+            submitBtn.onclick = endQuiz;
+        }
+    });
+
+    // Fetch quiz and questions as before
+    document.addEventListener('DOMContentLoaded', async () => {
+        const quizId = 1; // Always use quizId=1 for testing
+        try {
+            const apiBase = getApiBaseUrl();
+            // Fetch quiz info
+            const quiz = await fetchWithErrorHandling(`${apiBase}/quizzes/${quizId}`);
+            // Fetch questions for this quiz
+            const questions = await fetchWithErrorHandling(`${apiBase}/questions/quiz/${quizId}`);
+            if (!quiz || !questions || questions.length === 0) {
+                document.getElementById('mcq-content').innerHTML = '<div class="alert alert-warning">No questions found for this quiz.</div>';
+                return;
+            }
+            window.activeQuiz = quiz;
+            window.activeQuestions = questions.map(q => ({
+                ...(q.question || q.Question || q),
+                Options: q.options || q.Options || []
+            }));
+            window.currentQuestionIndex = 0;
+            window.answers = {};
+            window.quizStartTime = Date.now();
+            startQuiz(quiz.duration); // duration in minutes
+        } catch (err) {
+            document.getElementById('mcq-content').innerHTML = `<div class='alert alert-danger'>Error loading quiz: ${err.message}</div>`;
+        }
+    });
+}
+
+// Helper to get API base URL
+function getApiBaseUrl() {
+    // If running on localhost:5500 or similar, use the backend port (adjust if needed)
+    if (window.location.hostname === 'localhost' && window.location.port === '5500') {
+        return 'http://localhost:5240/api/crud'; // Adjust to your backend port
+    }
+    return '/api/crud';
+}
+
+async function submitQuizResult(obtainedMarks, totalMarks, quizId, startTime, submitTime) {
+    const regNumber = generateDummyRegNumber();
+    const result = {
+        regNumber: regNumber,
+        Quiz_ID: quizId,
+        Result_Date: new Date().toISOString(),
+        Obtained_Marks: obtainedMarks,
+        attempt_number: 1, // For now, always 1
+        start_time: new Date(startTime).toISOString(),
+        submit_time: new Date(submitTime).toISOString()
+    };
+    try {
+        await fetch('/api/crud/results', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(result)
+        });
+    } catch (err) {
+        console.error('Failed to submit result:', err);
+    }
+}
+
+function generateDummyRegNumber() {
+    // Implement your logic to generate a dummy regNumber here
+    return 'DUMMY-' + Date.now();
+}

@@ -28,5 +28,7 @@ namespace ASP.NETCOREWEBAPICRUD.RepositoryLayer
 
         Task<int> UpdateQuestionCorrectAnswer(int questionId, int correctOptionId);
 
+        Task<int> InsertResult(Result result);
+
     }
 }
