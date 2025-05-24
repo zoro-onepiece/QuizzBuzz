@@ -129,4 +129,11 @@ AND End_Time >= @CurrentTime AND is_published = true
 		DELETE FROM options WHERE Question_ID = @QuestionID;
 	]]>
 	</Query>
+
+	<Query name="InsertCourse">
+		<![CDATA[
+		INSERT INTO courses (Name, Course_Code, admin_id)
+		VALUES (@Name, @Course_Code, @admin_id);
+		]]>
+	</Query>
 </Queries>

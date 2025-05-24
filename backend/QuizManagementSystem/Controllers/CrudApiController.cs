@@ -27,26 +27,40 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
 
 
         [HttpPost("login")]
-        //public async Task<IActionResult> Login(LoginRequest request)
-        //{
-        //    LoginResponse response = new LoginResponse();
-        //    try
-        //    {
-        //        response = await _crudAppSL.Login(request);
-        //        if (!response.IsSuccess)
-        //        {
-        //            return BadRequest(new { response.IsSuccess, response.Message });
-        //        }
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        response.IsSuccess = false;
-        //        response.Message = ex.Message;
-        //        _logger.LogError($"Login error: {ex.Message}");
-        //        return BadRequest(new { response.IsSuccess, response.Message });
-        //    }
-        //    return Ok(new { response.IsSuccess, response.Message });
-        //}
+        public async Task<IActionResult> Login([FromBody] JsonElement data)
+        {
+            try
+            {
+                if (!data.TryGetProperty("Username", out var usernameEl) || !data.TryGetProperty("Password", out var passwordEl))
+                    return BadRequest(new { message = "Missing username or password." });
+                string username = usernameEl.GetString();
+                string password = passwordEl.GetString();
+                // Try to find user as admin (teacher)
+                Admin admin = await GetAdminByUsernameOrEmail(username);
+                if (admin != null)
+                {
+                    if (PasswordVerificationStrategy.Verify(password, admin.password_hash))
+                        return Ok(new { message = "Login successful!", role = "teacher" });
+                    else
+                        return Unauthorized(new { message = "Invalid password." });
+                }
+                // Try to find user as student
+                Student student = await GetStudentByUsernameOrEmail(username);
+                if (student != null)
+                {
+                    if (PasswordVerificationStrategy.Verify(password, student.password_hash))
+                        return Ok(new { message = "Login successful!", role = "student" });
+                    else
+                        return Unauthorized(new { message = "Invalid password." });
+                }
+                return Unauthorized(new { message = "User not found." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Login error: {ex.Message}");
+                return StatusCode(500, $"Login failed: {ex.Message}");
+            }
+        }
 
         [HttpGet("questions")]
         public async Task<ActionResult<IEnumerable<object>>> GetQuestions()
@@ -416,21 +430,23 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
         }
 
         [HttpPost("register")]
-        public async Task<IActionResult> Register([FromBody] dynamic data)
+        public async Task<IActionResult> Register([FromBody] JsonElement data)
         {
             try
             {
-                string role = data.role;
+                if (!data.TryGetProperty("role", out var roleElement))
+                    return BadRequest(new { message = "Missing role." });
+                string role = roleElement.GetString();
                 if (role == "student")
                 {
                     var student = new Student
                     {
-                        regNumber = data.regNumber,
-                        firstname = data.First_Name,
-                        lastname = data.Last_Name,
-                        username = data.Username,
-                        email = data.Email,
-                        password_hash = data.Password
+                        regNumber = data.TryGetProperty("regNumber", out var regNumEl) ? regNumEl.GetString() : null,
+                        firstname = data.TryGetProperty("First_Name", out var fnEl) ? fnEl.GetString() : null,
+                        lastname = data.TryGetProperty("Last_Name", out var lnEl) ? lnEl.GetString() : null,
+                        username = data.TryGetProperty("Username", out var unEl) ? unEl.GetString() : null,
+                        email = data.TryGetProperty("Email", out var emEl) ? emEl.GetString() : null,
+                        password_hash = data.TryGetProperty("Password", out var pwEl) ? pwEl.GetString() : null
                     };
                     await _crudAppSL.InsertStudent(student);
                     return Ok(new { message = "Student registered successfully!" });
@@ -439,15 +455,28 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
                 {
                     var admin = new Admin
                     {
-                        First_Name = data.First_Name,
-                        Last_Name = data.Last_Name,
-                        Username = data.Username,
-                        Email = data.Email,
-                        password_hash = data.Password,
+                        First_Name = data.TryGetProperty("First_Name", out var fnEl) ? fnEl.GetString() : null,
+                        Last_Name = data.TryGetProperty("Last_Name", out var lnEl) ? lnEl.GetString() : null,
+                        Username = data.TryGetProperty("Username", out var unEl) ? unEl.GetString() : null,
+                        Email = data.TryGetProperty("Email", out var emEl) ? emEl.GetString() : null,
+                        password_hash = data.TryGetProperty("Password", out var pwEl) ? pwEl.GetString() : null,
                         is_active = true
                     };
-                    await _crudAppSL.InsertAdmin(admin);
-                    return Ok(new { message = "Teacher registered successfully!" });
+                    int adminId = await _crudAppSL.InsertAdmin(admin);
+                    if (adminId > 0 && data.TryGetProperty("Course_Name", out var cnEl) && data.TryGetProperty("Course_Code", out var ccEl))
+                    {
+                        var course = CourseFactory.Create(cnEl.GetString(), ccEl.GetString(), adminId);
+                        var courseResult = await _crudAppSL.InsertCourse(course);
+                        if (courseResult == 0)
+                        {
+                            _logger.LogError($"Failed to insert course for adminId {adminId}");
+                        }
+                    }
+                    else
+                    {
+                        _logger.LogError($"Missing course data for teacher registration (adminId: {adminId})");
+                    }
+                    return Ok(new { message = "Teacher registered successfully! RedirectToLogin" });
                 }
                 else
                 {
@@ -457,8 +486,83 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
             catch (Exception ex)
             {
                 _logger.LogError($"Error in registration: {ex.Message}");
-                return StatusCode(500, "Registration failed");
+                return StatusCode(500, $"Registration failed: {ex.Message}");
             }
+        }
+
+        // Factory for Course creation
+        public static class CourseFactory
+        {
+            public static Course Create(string name, string code, int adminId)
+            {
+                return new Course
+                {
+                    Name = name,
+                    Course_Code = code,
+                    admin_id = adminId
+                };
+            }
+        }
+
+        // Factory for getting Admin by username/email
+        private async Task<Admin> GetAdminByUsernameOrEmail(string usernameOrEmail)
+        {
+            return await _crudAppSL.GetAdminByUsernameOrEmail(usernameOrEmail);
+        }
+
+        // Factory for getting Student by username/email
+        private async Task<Student> GetStudentByUsernameOrEmail(string usernameOrEmail)
+        {
+            return await _crudAppSL.GetStudentByUsernameOrEmail(usernameOrEmail);
+        }
+
+        // Strategy for password verification
+        public static class PasswordVerificationStrategy
+        {
+            public static bool Verify(string password, string hash)
+            {
+                return Admin.VerifyPassword(password, hash);
+            }
+        }
+
+        // Factory for Teacher DTO
+        public class TeacherDTO
+        {
+            public int id { get; set; }
+            public string name { get; set; }
+            public string courseCode { get; set; }
+            public string courseName { get; set; }
+        }
+        private TeacherDTO MakeTeacherDTO(Admin admin, Course course)
+        {
+            return new TeacherDTO
+            {
+                id = admin.ID,
+                name = $"{admin.First_Name} {admin.Last_Name}",
+                courseCode = course?.Course_Code,
+                courseName = course?.Name
+            };
+        }
+        [HttpGet("teachers")]
+        public async Task<IActionResult> GetAllTeachers()
+        {
+            // Get all admins and their courses
+            var admins = await _crudAppSL.GetAllAdmins();
+            var courses = await _crudAppSL.GetAllCourses();
+            var teacherList = admins.Select(a =>
+            {
+                var course = courses.FirstOrDefault(c => c.admin_id == a.ID);
+                return MakeTeacherDTO(a, course);
+            }).ToList();
+            return Ok(teacherList);
+        }
+        [HttpGet("teacher/{id}")]
+        public async Task<IActionResult> GetTeacherById(int id)
+        {
+            var admin = await _crudAppSL.GetAdminById(id);
+            if (admin == null) return NotFound();
+            var course = (await _crudAppSL.GetAllCourses()).FirstOrDefault(c => c.admin_id == id);
+            return Ok(MakeTeacherDTO(admin, course));
         }
     }
 }

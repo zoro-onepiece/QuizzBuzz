@@ -33,5 +33,14 @@ namespace ASP.NETCOREWEBAPICRUD.RepositoryLayer
         Task<int> InsertStudent(Student student);
         Task<int> InsertAdmin(Admin admin);
 
+        Task<int> InsertCourse(Course course);
+
+        Task<Admin> GetAdminByUsernameOrEmail(string usernameOrEmail);
+        Task<Student> GetStudentByUsernameOrEmail(string usernameOrEmail);
+
+        Task<List<Admin>> GetAllAdmins();
+        Task<List<Course>> GetAllCourses();
+        Task<Admin> GetAdminById(int id);
+
     }
 }

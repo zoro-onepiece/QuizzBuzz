@@ -87,6 +87,21 @@ namespace ASP.NETCOREWEBAPICRUD.ServiceLayer
         public async Task<int> InsertStudent(Student student) => await _crudAppRL.InsertStudent(student);
         public async Task<int> InsertAdmin(Admin admin) => await _crudAppRL.InsertAdmin(admin);
 
+        public async Task<int> InsertCourse(Course course) => await _crudAppRL.InsertCourse(course);
+
+        public async Task<Admin> GetAdminByUsernameOrEmail(string usernameOrEmail)
+        {
+            return await _crudAppRL.GetAdminByUsernameOrEmail(usernameOrEmail);
+        }
+        public async Task<Student> GetStudentByUsernameOrEmail(string usernameOrEmail)
+        {
+            return await _crudAppRL.GetStudentByUsernameOrEmail(usernameOrEmail);
+        }
+
+        public async Task<List<Admin>> GetAllAdmins() => await _crudAppRL.GetAllAdmins();
+        public async Task<List<Course>> GetAllCourses() => await _crudAppRL.GetAllCourses();
+        public async Task<Admin> GetAdminById(int id) => await _crudAppRL.GetAdminById(id);
+
 
 
 

@@ -47,31 +47,104 @@
                 <div class="row pb-4" data-aos="fade-up">
                     <div class="col-lg-8">
                         <h6 class="text-brand">Manage Teachers</h6>
-                        <h1 class="display-4 fw-bold">Add New Teachers</h1>
+                        <h1 class="display-4 fw-bold">Teacher Quizzes</h1>
                     </div>
                 </div>
-                <div class="row mb-4">
-                    <div class="col-lg-6">
-                        <form id="add-teacher-form" class="border p-3 rounded bg-brand">
-                            <h5>Add New Teacher</h5>
-                            <div class="mb-3">
-                                <label for="teacher-name" class="form-label">Name</label>
-                                <input type="text" class="form-control" id="teacher-name" required>
-                            </div>
-                            <div class="mb-3">
-                                <label for="teacher-subject" class="form-label">Subject</label>
-                                <input type="text" class="form-control" id="teacher-subject" required>
-                            </div>
-                            <button type="submit" class="btn btn-brand">Add Teacher</button>
-                        </form>
-                    </div>
-                </div>
-                <div class="row gy-4" id="teacher-list"></div>
+                <div class="row gy-4" id="quiz-list"></div>
             </div>
         </section>
     </div>
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSa0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous"></script>
     <script src="../js/final.js"></script>
+    <script>
+    // --- OOP Patterns for Quiz Display ---
+    class Quiz {
+        constructor(id, title, details, isPublished) {
+            this.id = id;
+            this.title = title;
+            this.details = details;
+            this.isPublished = isPublished;
+        }
+    }
+    class QuizFactory {
+        static create(data) {
+            return new Quiz(
+                data.quiz_ID || data.Quiz_ID,
+                data.title || data.Title,
+                `Attempts: ${data.no_of_Attempts || data.No_of_Attempts || ''}, Marks: ${data.total_Marks || data.Total_Marks || ''}, Duration: ${data.duration || data.Duration || ''} min`,
+                data.is_published || data.isPublished
+            );
+        }
+    }
+    class QuizIterator {
+        constructor(quizzes) {
+            this.quizzes = quizzes;
+            this.index = 0;
+        }
+        hasNext() { return this.index < this.quizzes.length; }
+        next() { return this.quizzes[this.index++]; }
+    }
+    class QuizButtonStrategy {
+        static getButton(quiz) {
+            return `<button class='btn btn-brand w-100' onclick="window.location.href='stuPanel.html?quizId=${quiz.id}'">Go</button>`;
+        }
+    }
+    async function fetchPublishedQuizzesForTeacher(teacherId) {
+        const res = await fetch(`/api/crud/quizzes?teacherId=${teacherId}&published=true`);
+        let text = await res.text();
+        let msg;
+        try {
+            msg = JSON.parse(text);
+        } catch {
+            msg = { message: text };
+        }
+        return msg;
+    }
+    async function renderQuizzesForTeacher() {
+        const quizList = document.getElementById('quiz-list');
+        if (!quizList) return;
+        quizList.innerHTML = '';
+        const urlParams = new URLSearchParams(window.location.search);
+        const teacherId = urlParams.get('teacherId');
+        if (!teacherId) {
+            quizList.innerHTML = '<div class="alert alert-warning">No teacher selected.</div>';
+            return;
+        }
+        let quizzesRaw = [];
+        try {
+            quizzesRaw = await fetchPublishedQuizzesForTeacher(teacherId);
+        } catch (e) {
+            quizList.innerHTML = '<div class="alert alert-danger">Failed to load quizzes.</div>';
+            return;
+        }
+        const quizzes = quizzesRaw.map(q => QuizFactory.create(q)).filter(q => q.isPublished);
+        const iterator = new QuizIterator(quizzes);
+        let index = 0;
+        if (quizzes.length === 0) {
+            quizList.innerHTML = '<div class="alert alert-info">No published quizzes found for this teacher.</div>';
+            return;
+        }
+        while (iterator.hasNext()) {
+            const quiz = iterator.next();
+            const card = document.createElement('div');
+            card.className = 'col-md-4';
+            card.setAttribute('data-aos', 'fade-up');
+            card.setAttribute('data-aos-delay', index * 300);
+            card.innerHTML = `
+                <div class="services p-4 bg-brand rounded-3 shadow-effect">
+                    <h5 class="mt-4 mb-2">${quiz.title}</h5>
+                    <p class="lead mt-2 mb-4">${quiz.details}</p>
+                    ${QuizButtonStrategy.getButton(quiz)}
+                </div>
+            `;
+            quizList.appendChild(card);
+            index++;
+        }
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+        renderQuizzesForTeacher();
+    });
+    </script>
 </body>
 </html>

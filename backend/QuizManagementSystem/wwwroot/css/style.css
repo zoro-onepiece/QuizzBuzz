@@ -395,3 +395,14 @@ text-align: end;
     background-color: #212529 !important; /* navbar background */
     color: #80e9f7 !important;
 }
+
+input:focus, input:active, input:-webkit-autofill {
+    box-shadow: none !important;
+    outline: none !important;
+    background-color: #fff !important;
+}
+input:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+    box-shadow: 0 0 0 1000px #fff inset !important;
+    background-color: #fff !important;
+}

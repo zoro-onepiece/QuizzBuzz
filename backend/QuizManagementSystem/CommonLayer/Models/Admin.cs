@@ -1,4 +1,6 @@
 using System;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace QuizManagementSystem.CommonLayer.Models
 {
@@ -13,5 +15,30 @@ namespace QuizManagementSystem.CommonLayer.Models
         public string reset_token { get; set; }
         public DateTime? reset_token_expiry { get; set; }
         public bool is_active { get; set; }
+
+        public static string GeneratePasswordHash(string password)
+        {
+            using (var sha256 = SHA256.Create())
+            {
+                var bytes = Encoding.UTF8.GetBytes(password);
+                var hash = sha256.ComputeHash(bytes);
+                return Convert.ToBase64String(hash);
+            }
+        }
+
+        public static bool VerifyPassword(string password, string hash)
+        {
+            return GeneratePasswordHash(password) == hash;
+        }
+
+        public static string GenerateResetToken()
+        {
+            return Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        }
+
+        public static DateTime GenerateResetTokenExpiry()
+        {
+            return DateTime.UtcNow.AddMinutes(5); // 5 minutes expiry, as used in real-world sites
+        }
     }
 } 

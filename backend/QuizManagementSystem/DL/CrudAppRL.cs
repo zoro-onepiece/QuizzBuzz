@@ -148,14 +148,139 @@ namespace ASP.NETCOREWEBAPICRUD.RepositoryLayer
         public async Task<int> InsertAdmin(Admin admin)
         {
             using var connection = await _dbHelper.GetConnectionAsync();
-            using var command = new MySqlConnector.MySqlCommand(@"INSERT INTO admin (First_Name, Last_Name, Username, Email, password_hash, is_active) VALUES (@First_Name, @Last_Name, @Username, @Email, @password_hash, @is_active);", connection);
+            using var command = new MySqlConnector.MySqlCommand(@"INSERT INTO admin (First_Name, Last_Name, Username, Email, password_hash, is_active) VALUES (@First_Name, @Last_Name, @Username, @Email, @password_hash, @is_active); SELECT LAST_INSERT_ID();", connection);
             command.Parameters.AddWithValue("@First_Name", admin.First_Name);
             command.Parameters.AddWithValue("@Last_Name", admin.Last_Name);
             command.Parameters.AddWithValue("@Username", admin.Username);
             command.Parameters.AddWithValue("@Email", admin.Email);
             command.Parameters.AddWithValue("@password_hash", admin.password_hash);
             command.Parameters.AddWithValue("@is_active", admin.is_active);
+            return Convert.ToInt32(await command.ExecuteScalarAsync());
+        }
+
+        public async Task<int> InsertCourse(Course course)
+        {
+            using var connection = await _dbHelper.GetConnectionAsync();
+            using var command = new MySqlConnector.MySqlCommand(@"INSERT INTO courses (Name, Course_Code, admin_id) VALUES (@Name, @Course_Code, @admin_id);", connection);
+            command.Parameters.AddWithValue("@Name", course.Name);
+            command.Parameters.AddWithValue("@Course_Code", course.Course_Code);
+            command.Parameters.AddWithValue("@admin_id", course.admin_id);
             return await command.ExecuteNonQueryAsync();
+        }
+
+        public async Task<Admin> GetAdminByUsernameOrEmail(string usernameOrEmail)
+        {
+            using var connection = await _dbHelper.GetConnectionAsync();
+            using var command = new MySqlCommand("SELECT * FROM admin WHERE Username = @ue OR Email = @ue LIMIT 1;", connection);
+            command.Parameters.AddWithValue("@ue", usernameOrEmail);
+            using var reader = await command.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                return new Admin
+                {
+                    ID = reader.GetInt32("ID"),
+                    First_Name = reader["First_Name"]?.ToString(),
+                    Last_Name = reader["Last_Name"]?.ToString(),
+                    Username = reader["Username"]?.ToString(),
+                    Email = reader["Email"]?.ToString(),
+                    password_hash = reader["password_hash"]?.ToString(),
+                    reset_token = reader["reset_token"]?.ToString(),
+                    reset_token_expiry = reader["reset_token_expiry"] as DateTime?,
+                    is_active = reader.GetBoolean("is_active")
+                };
+            }
+            return null;
+        }
+
+        public async Task<Student> GetStudentByUsernameOrEmail(string usernameOrEmail)
+        {
+            using var connection = await _dbHelper.GetConnectionAsync();
+            using var command = new MySqlCommand("SELECT * FROM student WHERE Username = @ue OR email = @ue LIMIT 1;", connection);
+            command.Parameters.AddWithValue("@ue", usernameOrEmail);
+            using var reader = await command.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                return new Student
+                {
+                    Student_ID = reader.GetInt32("Student_ID"),
+                    regNumber = reader["regNumber"]?.ToString(),
+                    firstname = reader["First_Name"]?.ToString(),
+                    lastname = reader["Last_Name"]?.ToString(),
+                    username = reader["Username"]?.ToString(),
+                    email = reader["email"]?.ToString(),
+                    password_hash = reader["password_hash"]?.ToString(),
+                    is_active = reader.GetBoolean("is_active"),
+                    isRegistered = reader["isRegistered"] != DBNull.Value && Convert.ToBoolean(reader["isRegistered"])
+                };
+            }
+            return null;
+        }
+
+        public async Task<List<Admin>> GetAllAdmins()
+        {
+            var admins = new List<Admin>();
+            using var connection = await _dbHelper.GetConnectionAsync();
+            using var command = new MySqlCommand("SELECT * FROM admin", connection);
+            using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                admins.Add(new Admin
+                {
+                    ID = reader.GetInt32("ID"),
+                    First_Name = reader["First_Name"]?.ToString(),
+                    Last_Name = reader["Last_Name"]?.ToString(),
+                    Username = reader["Username"]?.ToString(),
+                    Email = reader["Email"]?.ToString(),
+                    password_hash = reader["password_hash"]?.ToString(),
+                    reset_token = reader["reset_token"]?.ToString(),
+                    reset_token_expiry = reader["reset_token_expiry"] as DateTime?,
+                    is_active = reader.GetBoolean("is_active")
+                });
+            }
+            return admins;
+        }
+
+        public async Task<List<Course>> GetAllCourses()
+        {
+            var courses = new List<Course>();
+            using var connection = await _dbHelper.GetConnectionAsync();
+            using var command = new MySqlCommand("SELECT * FROM courses", connection);
+            using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                courses.Add(new Course
+                {
+                    ID = reader.GetInt32("ID"),
+                    Name = reader["Name"]?.ToString(),
+                    Course_Code = reader["Course_Code"]?.ToString(),
+                    admin_id = reader.GetInt32("admin_id")
+                });
+            }
+            return courses;
+        }
+
+        public async Task<Admin> GetAdminById(int id)
+        {
+            using var connection = await _dbHelper.GetConnectionAsync();
+            using var command = new MySqlCommand("SELECT * FROM admin WHERE ID = @id LIMIT 1", connection);
+            command.Parameters.AddWithValue("@id", id);
+            using var reader = await command.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                return new Admin
+                {
+                    ID = reader.GetInt32("ID"),
+                    First_Name = reader["First_Name"]?.ToString(),
+                    Last_Name = reader["Last_Name"]?.ToString(),
+                    Username = reader["Username"]?.ToString(),
+                    Email = reader["Email"]?.ToString(),
+                    password_hash = reader["password_hash"]?.ToString(),
+                    reset_token = reader["reset_token"]?.ToString(),
+                    reset_token_expiry = reader["reset_token_expiry"] as DateTime?,
+                    is_active = reader.GetBoolean("is_active")
+                };
+            }
+            return null;
         }
     }
 }

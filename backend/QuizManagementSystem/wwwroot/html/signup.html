@@ -111,52 +111,70 @@
         <!--//footer  -->
     </div>
     <script>
+    // Factory for signup payload
+    function createSignupPayload() {
+        const role = document.getElementById('role').value;
+        const data = {
+            First_Name: document.getElementById('firstName').value,
+            Last_Name: document.getElementById('lastName').value,
+            Username: document.getElementById('username').value,
+            Email: document.getElementById('email').value,
+            Password: document.getElementById('password').value
+        };
+        if (role === 'student') {
+            data.regNumber = document.getElementById('regNumber').value;
+        }
+        if (role === 'teacher') {
+            data.Course_Name = document.getElementById('courseName').value;
+            data.Course_Code = document.getElementById('courseCode').value;
+        }
+        return { ...data, role };
+    }
+    // Strategy for handling signup response
+    function handleSignupResponse(response) {
+        if (response && response.message && response.message.toLowerCase().includes('success')) {
+            window.location.href = 'login.html';
+        } else {
+            document.getElementById('signupMessage').innerText = response.message || 'Signup failed!';
+        }
+    }
     // Show/hide regNumber for students only and course fields for teachers
-        document.getElementById('role').addEventListener('change', function() {
-            const isStudent = this.value === 'student';
-            const isTeacher = this.value === 'teacher';
-            document.querySelectorAll('.student-only').forEach(el => {
-                el.style.display = isStudent ? '' : 'none';
-            });
-            document.querySelectorAll('.teacher-only').forEach(el => {
-                el.style.display = isTeacher ? '' : 'none';
-            });
+    document.getElementById('role').addEventListener('change', function() {
+        const isStudent = this.value === 'student';
+        const isTeacher = this.value === 'teacher';
+        document.querySelectorAll('.student-only').forEach(el => {
+            el.style.display = isStudent ? '' : 'none';
         });
-        // Default: hide regNumber and teacher fields
-        document.querySelectorAll('.student-only').forEach(el => el.style.display = 'none');
-        document.querySelectorAll('.teacher-only').forEach(el => el.style.display = 'none');
-        // Handle signup form submission
-        document.getElementById('signupForm').addEventListener('submit', async function(e) {
-            e.preventDefault();
-            const role = document.getElementById('role').value;
-            const data = {
-                First_Name: document.getElementById('firstName').value,
-                Last_Name: document.getElementById('lastName').value,
-                Username: document.getElementById('username').value,
-                Email: document.getElementById('email').value,
-                Password: document.getElementById('password').value
-            };
-            if (role === 'student') {
-                data.regNumber = document.getElementById('regNumber').value;
-            }
-            if (role === 'teacher') {
-                data.Course_Name = document.getElementById('courseName').value;
-                data.Course_Code = document.getElementById('courseCode').value;
-            }
-            let url = '/api/crud/register';
-            let payload = { ...data, role };
+        document.querySelectorAll('.teacher-only').forEach(el => {
+            el.style.display = isTeacher ? '' : 'none';
+        });
+    });
+    // Default: hide regNumber and teacher fields
+    document.querySelectorAll('.student-only').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.teacher-only').forEach(el => el.style.display = 'none');
+    // Handle signup form submission
+    document.getElementById('signupForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const payload = createSignupPayload();
+        let url = '/api/crud/register';
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            let text = await res.text();
+            let msg;
             try {
-                const res = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const msg = await res.json();
-                document.getElementById('signupMessage').innerText = msg.message || 'Signup successful!';
-            } catch (err) {
-                document.getElementById('signupMessage').innerText = 'Signup failed: ' + err.message;
+                msg = JSON.parse(text);
+            } catch {
+                msg = { message: text };
             }
-        });
+            handleSignupResponse(msg);
+        } catch (err) {
+            document.getElementById('signupMessage').innerText = 'Signup failed: ' + err.message;
+        }
+    });
     </script>
 </body>
 

@@ -414,90 +414,117 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-document.addEventListener('DOMContentLoaded', () => {
-    AOS.init(); // Initialize AOS animations
-
-    // Initialize teachers array from localStorage or default
-    let teachers = JSON.parse(localStorage.getItem('teachers')) || [
-        { id: 1, name: 'Samyan Qayyum Whala', subject: 'DataBase' },
-        { id: 2, name: 'Tazeem Haider', subject: 'Digital Logic Data' },
-        { id: 3, name: 'Taimoor Iqbal', subject: 'Calculus' }
-    ];
-
-    // Save teachers to localStorage
-    function saveTeachers() {
-        localStorage.setItem('teachers', JSON.stringify(teachers));
+// --- Teacher Home Page Logic (OOP Patterns) ---
+class Teacher {
+    constructor(id, name, courseCode, courseName, isCurrentUser) {
+        this.id = id;
+        this.name = name;
+        this.courseCode = courseCode;
+        this.courseName = courseName;
+        this.isCurrentUser = isCurrentUser;
     }
-
-    // Render teachers if teacher-list exists
-    function renderTeachers() {
-        const teacherList = document.getElementById('teacher-list');
-        if (teacherList) {
-            teacherList.innerHTML = '';
-            teachers.forEach((teacher, index) => {
-                const card = document.createElement('div');
-                card.className = 'col-md-4';
-                card.setAttribute('data-aos', 'fade-up');
-                card.setAttribute('data-aos-delay', index * 300);
-                card.innerHTML = `
-                    <div class="services p-4 bg-brand rounded-3 shadow-effect">
-                        <div class="iconbox rounded-3"><i class="fa-solid fa-${getIconForSubject(teacher.subject)}"></i></div>
-                        <h5 class="mt-4 mb-2">${teacher.name}</h5>
-                        <p class="lead mt-2 mb-4">${teacher.subject}</p>
-                        <a href="#" class="link-custom" onclick="registerForCourse(${teacher.id}, '${teacher.name}')">Register yourself</a>
-                    </div>
-                `;
-                teacherList.appendChild(card);
-            });
-        }
+}
+// Factory for creating Teacher objects from backend data
+class TeacherFactory {
+    static create(data, currentUser) {
+        return new Teacher(
+            data.id || data.ID || data.teacherId || data.Teacher_ID,
+            data.First_Name && data.Last_Name ? `${data.First_Name} ${data.Last_Name}` : data.name || data.Username,
+            data.Course_Code || data.courseCode || data.subject || '',
+            data.Course_Name || data.courseName || '',
+            currentUser && (data.Username === currentUser.Username || data.Email === currentUser.Email)
+        );
     }
-
-    // Handle Add Teacher form submission if form exists
-    const addTeacherForm = document.getElementById('add-teacher-form');
-    if (addTeacherForm) {
-        addTeacherForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const name = document.getElementById('teacher-name').value.trim();
-            const subject = document.getElementById('teacher-subject').value.trim();
-            if (name && subject) {
-                const newTeacher = {
-                    id: teachers.length ? Math.max(...teachers.map(t => t.id)) + 1 : 1,
-                    name,
-                    subject
-                };
-                teachers.push(newTeacher);
-                saveTeachers();
-                renderTeachers();
-                document.getElementById('add-teacher-form').reset();
-                alert('Teacher added successfully! View on homepage.');
-            } else {
-                alert('Please fill in all fields.');
-            }
-        });
+}
+// Iterator for teachers
+class TeacherIterator {
+    constructor(teachers) {
+        this.teachers = teachers;
+        this.index = 0;
     }
-
-    // Map subjects to Font Awesome icons
-    function getIconForSubject(subject) {
-        const icons = {
-            'DataBase': 'feather-pointed',
-            'Digital Logic Data': 'pencil-ruler',
-            'Calculus': 'laptop-code'
-        };
-        return icons[subject] || 'chalkboard-teacher';
-    }
-
-
-    window.registerForCourse = function(teacherId, teacherName) {
-        const studentId = prompt(`Enter your Student ID or Email for ${teacherName}'s course:`);
-        if (studentId) {
-            alert(`Successfully registered ${studentId} for ${teacherName}'s course!`);
+    hasNext() { return this.index < this.teachers.length; }
+    next() { return this.teachers[this.index++]; }
+}
+// Strategy for button rendering
+class ButtonStrategy {
+    static getButton(teacher, userType) {
+        if (userType === 'teacher' && teacher.isCurrentUser) {
+            return `<button class='btn btn-brand w-100' onclick="window.location.href='adminPanel.html'">Manage Quizzes</button>`;
         } else {
-            alert('Student ID is required!');
+            return `<button class='btn btn-brand w-100' onclick="window.location.href='add-teacher.html?teacherId=${teacher.id}'">Take Quiz</button>`;
         }
-    };
-
-    // Initial render
-    renderTeachers();
+    }
+}
+async function fetchTeachersFromBackend() {
+    // Adjust API endpoint as needed
+    const res = await fetch('/api/crud/teachers');
+    return await res.json();
+}
+function getCurrentUser() {
+    // Example: get from localStorage/sessionStorage or backend
+    try {
+        return JSON.parse(localStorage.getItem('currentUser'));
+    } catch { return null; }
+}
+function getCurrentUserType() {
+    const user = getCurrentUser();
+    return user ? user.role : null;
+}
+async function fetchSingleTeacherFromBackend(userId) {
+    // Adjust API endpoint as needed
+    const res = await fetch(`/api/crud/teacher/${userId}`);
+    return await res.json();
+}
+async function renderTeachersOOP() {
+    const teacherList = document.getElementById('teacher-list');
+    if (!teacherList) return;
+    teacherList.innerHTML = '';
+    const currentUser = getCurrentUser();
+    const userType = getCurrentUserType();
+    let teachersRaw = [];
+    if (userType === 'teacher' && currentUser && currentUser.id) {
+        // Only fetch this teacher
+        try {
+            const teacher = await fetchSingleTeacherFromBackend(currentUser.id);
+            teachersRaw = [teacher];
+        } catch (e) {
+            teacherList.innerHTML = '<div class="alert alert-danger">Failed to load your teacher profile.</div>';
+            return;
+        }
+    } else {
+        // Fetch all teachers
+        try {
+            teachersRaw = await fetchTeachersFromBackend();
+        } catch (e) {
+            teacherList.innerHTML = '<div class="alert alert-danger">Failed to load teachers.</div>';
+            return;
+        }
+    }
+    const teachers = teachersRaw.map(t => TeacherFactory.create(t, currentUser));
+    const iterator = new TeacherIterator(teachers);
+    let index = 0;
+    while (iterator.hasNext()) {
+        const teacher = iterator.next();
+        const card = document.createElement('div');
+        card.className = 'col-md-4';
+        card.setAttribute('data-aos', 'fade-up');
+        card.setAttribute('data-aos-delay', index * 300);
+        card.innerHTML = `
+            <div class="services p-4 bg-brand rounded-3 shadow-effect">
+                <div class="iconbox rounded-3"><i class="fa-solid fa-chalkboard-teacher"></i></div>
+                <h5 class="mt-4 mb-2">${teacher.name}</h5>
+                <p class="lead mt-2 mb-4">${teacher.courseCode} - ${teacher.courseName}</p>
+                ${ButtonStrategy.getButton(teacher, userType)}
+            </div>
+        `;
+        teacherList.appendChild(card);
+        index++;
+    }
+}
+document.addEventListener('DOMContentLoaded', () => {
+    if (document.getElementById('teacher-list')) {
+        renderTeachersOOP();
+    }
 });
 
 // Strategy Pattern: Robust error handling for all fetch calls
