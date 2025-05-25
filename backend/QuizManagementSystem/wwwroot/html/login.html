@@ -109,10 +109,12 @@
         if (data.role === 'teacher' && (data.ID || data.id)) {
             localStorage.setItem('role', 'teacher');
             localStorage.setItem('teacherId', data.ID || data.id);
+            localStorage.setItem('currentUser', JSON.stringify({ id: data.ID || data.id, role: 'teacher', Username: username }));
             window.location.href = 'home.html';
         } else if (data.role === 'student' && (data.regNumber || data.regnumber)) {
             localStorage.setItem('role', 'student');
             localStorage.setItem('studentId', data.regNumber || data.regnumber);
+            localStorage.setItem('currentUser', JSON.stringify({ id: data.regNumber || data.regnumber, role: 'student', Username: username }));
             window.location.href = 'home.html';
         } else {
             document.getElementById('loginMessage').innerText = 'Login failed. Invalid user type.';

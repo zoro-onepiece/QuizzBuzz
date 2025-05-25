@@ -473,6 +473,9 @@ async function renderTeachersOOP() {
         try {
             const teacher = await fetchSingleTeacherFromBackend(currentUser.id);
             teachersRaw = [teacher];
+            // Set heading for teacher
+            const heading = document.getElementById('mainHeading');
+            if (heading) heading.innerText = 'Welcome Teacher';
         } catch (e) {
             teacherList.innerHTML = '<div class="alert alert-danger">Failed to load your teacher profile.</div>';
             return;
@@ -481,6 +484,9 @@ async function renderTeachersOOP() {
         // Fetch all teachers
         try {
             teachersRaw = await fetchTeachersFromBackend();
+            // Set heading for students
+            const heading = document.getElementById('mainHeading');
+            if (heading) heading.innerText = "let's meet our Teachers";
         } catch (e) {
             teacherList.innerHTML = '<div class="alert alert-danger">Failed to load teachers.</div>';
             return;
