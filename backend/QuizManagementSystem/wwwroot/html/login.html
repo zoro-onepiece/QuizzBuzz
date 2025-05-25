@@ -86,10 +86,38 @@
         <!--//footer  -->
     </div>
     <script>
-        document.querySelector('.btn-brand').addEventListener('click', function(event) {
-            event.preventDefault();
-            window.location.href = '/html/home.html';
+    document.getElementById('loginForm').addEventListener('submit', async function(event) {
+        event.preventDefault();
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+
+        // Send login request to backend (corrected endpoint)
+        const response = await fetch('/api/crud/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ Username: username, Password: password })
         });
+
+        if (!response.ok) {
+            document.getElementById('loginMessage').innerText = 'Login failed. Please check your credentials.';
+            return;
+        }
+
+        const data = await response.json();
+
+        // Accept both 'id' and 'ID' for teacher, and both 'regNumber' and 'regnumber' for student
+        if (data.role === 'teacher' && (data.ID || data.id)) {
+            localStorage.setItem('role', 'teacher');
+            localStorage.setItem('teacherId', data.ID || data.id);
+            window.location.href = 'home.html';
+        } else if (data.role === 'student' && (data.regNumber || data.regnumber)) {
+            localStorage.setItem('role', 'student');
+            localStorage.setItem('studentId', data.regNumber || data.regnumber);
+            window.location.href = 'home.html';
+        } else {
+            document.getElementById('loginMessage').innerText = 'Login failed. Invalid user type.';
+        }
+    });
     </script>
 </body>
 

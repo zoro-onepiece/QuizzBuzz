@@ -1,18 +1,4 @@
-﻿// Define blockKeyboardShortcuts globally for testpanel.html and all pages
-function blockKeyboardShortcuts(event) {
-    const blockedKeys = ['F5', 'F11', 'F12', 'Tab', 'PrintScreen', 'ContextMenu'];
-    const blockedCtrlKeys = ['KeyC', 'KeyV', 'KeyT', 'KeyN', 'KeyR', 'KeyW', 'KeyS', 'KeyP', 'KeyU'];
-    const blockedAltKeys = ['Tab', 'ArrowLeft', 'ArrowRight'];
-    if (blockedKeys.includes(event.key) ||
-        (event.ctrlKey && blockedCtrlKeys.includes(event.code)) ||
-        (event.altKey && blockedAltKeys.includes(event.code))) {
-        event.preventDefault();
-        event.stopPropagation();
-        return false;
-    }
-}
-
-document.addEventListener('DOMContentLoaded', () => {
+﻿document.addEventListener('DOMContentLoaded', () => {
   // Initialize AOS
   AOS.init();
 

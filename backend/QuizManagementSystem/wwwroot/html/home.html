@@ -27,6 +27,7 @@
         crossorigin="anonymous"></script>
     <!-- Custom JavaScript -->
     <script src="../js/final.js"></script>
+    <script src="../js/home.js"></script>
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
         <div class="container flex-lg-column">
@@ -95,48 +96,14 @@
                 <div class="row pb-4" data-aos="fade-up">
                     <div class="col-lg-8">
                         <h6 class="text-brand">subjects</h6>
-                        <h1 class="display-4 fw-bold">let's meet our Teachers</h1>
+                        <h1 class="display-4 fw-bold" id="mainHeading">let's meet our Teachers</h1>
                     </div>
                 </div>
                 <div class="row gy-4" id="teacher-list"></div>
             </div>
         </section>
     </div>
-    <script>
-    // Ensure currentUser and role are set in localStorage after login
-    // Example: localStorage.setItem('currentUser', JSON.stringify({id: 1, role: 'teacher', Username: 'samyan', Email: 'samyan@example.com'}));
-    // Example: localStorage.setItem('role', 'teacher');
-    // The JS in final.js will use these to render the correct teacher boxes.
-    // The backend must provide /api/crud/teacher/{id} and /api/crud/teachers endpoints.
-    document.addEventListener('DOMContentLoaded', () => {
-      const loginForm = document.getElementById('loginForm');
-      if (loginForm) {
-        loginForm.addEventListener('submit', async function(e) {
-          e.preventDefault();
-          const username = document.getElementById('username').value;
-          const password = document.getElementById('password').value;
-          try {
-            const res = await fetch('/api/crud/login', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ Username: username, Password: password })
-            });
-            const data = await res.json();
-            if (res.ok && data.role) {
-              // Save user info for home page logic
-              localStorage.setItem('currentUser', JSON.stringify({ id: data.userId, role: data.role, Username: username }));
-              localStorage.setItem('role', data.role);
-              window.location.href = 'home.html'; // Always go to home page
-            } else {
-              document.getElementById('loginMessage').innerText = data.message || 'Login failed!';
-            }
-          } catch (err) {
-            document.getElementById('loginMessage').innerText = 'Login failed: ' + err.message;
-          }
-        });
-      }
-    });
-    </script>
+  
 </body>
 
 </html>

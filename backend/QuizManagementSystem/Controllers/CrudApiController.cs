@@ -40,7 +40,7 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
                 if (admin != null)
                 {
                     if (PasswordVerificationStrategy.Verify(password, admin.password_hash))
-                        return Ok(new { message = "Login successful!", role = "teacher" });
+                        return Ok(new { message = "Login successful!", role = "teacher", ID = admin.ID });
                     else
                         return Unauthorized(new { message = "Invalid password." });
                 }
@@ -49,7 +49,7 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
                 if (student != null)
                 {
                     if (PasswordVerificationStrategy.Verify(password, student.password_hash))
-                        return Ok(new { message = "Login successful!", role = "student" });
+                        return Ok(new { message = "Login successful!", role = "student", regNumber = student.regNumber });
                     else
                         return Unauthorized(new { message = "Invalid password." });
                 }

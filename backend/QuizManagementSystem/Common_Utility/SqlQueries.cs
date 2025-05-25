@@ -6,7 +6,8 @@ using System.Collections.Generic;
 using System.Reflection.Metadata.Ecma335;
 using System.Threading.Tasks;
 using System.Xml.Linq;
-
+using System.Security.Cryptography;
+using System.Text;
 
 namespace ASP.NETCOREWEBAPICRUD.Common_Utility
 {
@@ -264,6 +265,17 @@ namespace ASP.NETCOREWEBAPICRUD.Common_Utility
             command.Parameters.AddWithValue("@CorrectOptionId", correctOptionId);
             command.Parameters.AddWithValue("@QuestionId", questionId);
             return await command.ExecuteNonQueryAsync();
+        }
+
+        public static bool VerifyPassword(string password, string hash)
+        {
+            using (var sha256 = SHA256.Create())
+            {
+                var bytes = Encoding.UTF8.GetBytes(password);
+                var hashBytes = sha256.ComputeHash(bytes);
+                var hashString = Convert.ToBase64String(hashBytes);
+                return hashString == hash;
+            }
         }
 
     }
