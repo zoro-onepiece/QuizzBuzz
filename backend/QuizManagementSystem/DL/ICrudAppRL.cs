@@ -42,5 +42,7 @@ namespace ASP.NETCOREWEBAPICRUD.RepositoryLayer
         Task<List<Course>> GetAllCourses();
         Task<Admin> GetAdminById(int id);
 
+        Task<List<Quiz>> GetQuizzesByAdmin(int adminId);
+
     }
 }

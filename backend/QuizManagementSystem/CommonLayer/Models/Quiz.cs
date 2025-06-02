@@ -10,9 +10,8 @@ namespace QuizManagementSystem.CommonLayer.Models
         public DateTime Creation_Date { get; set; }
         public int Duration { get; set; }
         public int No_of_Attempts { get; set; }
-        
         public int Total_Marks { get; set; }
         public bool is_published { get; set; }
-
+        public int Admin_ID { get; set; }
     }
 }

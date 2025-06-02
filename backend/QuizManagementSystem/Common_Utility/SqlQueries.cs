@@ -50,7 +50,7 @@ namespace ASP.NETCOREWEBAPICRUD.Common_Utility
             command.Parameters.AddWithValue("@Duration", quiz.Duration);
             command.Parameters.AddWithValue("@NoOfAttempts", quiz.No_of_Attempts);
             command.Parameters.AddWithValue("@TotalMarks", quiz.Total_Marks);
-            //command.Parameters.AddWithValue("@IsPublished", quiz.is_published);
+            command.Parameters.AddWithValue("@AdminId", quiz.Admin_ID);
             return Convert.ToInt32(await command.ExecuteScalarAsync());
         }
 
@@ -145,6 +145,29 @@ namespace ASP.NETCOREWEBAPICRUD.Common_Utility
             }
             Console.WriteLine("No active quiz found.");
             return null;
+        }
+
+        public static async Task<List<Quiz>> ExecuteGetQuizzesByAdmin(MySqlConnection connection, int adminId)
+        {
+            var quizzes = new List<Quiz>();
+            using var command = new MySqlCommand(GetQuery("GetQuizzesByAdmin"), connection);
+            command.Parameters.AddWithValue("@AdminId", adminId);
+            using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                quizzes.Add(new Quiz
+                {
+                    Quiz_ID = reader.GetInt32("Quiz_ID"),
+                    Title = reader.IsDBNull(reader.GetOrdinal("Title")) ? string.Empty : reader.GetString("Title"),
+                    Creation_Date = reader.GetDateTime("Creation_Date"),
+                    Duration = reader.GetInt32("Duration"),
+                    No_of_Attempts = reader.GetInt32("No_of_Attempts"),
+                    Total_Marks = reader.GetInt32("Total_Marks"),
+                    is_published = reader.GetBoolean("is_published"),
+                    Admin_ID = reader.GetInt32("Admin_ID")
+                });
+            }
+            return quizzes;
         }
 
         // Question CRUD Methods

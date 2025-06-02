@@ -6,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using MySqlConnector;
 using QuizManagementSystem.Common_Utility;
 using QuizManagementSystem.CommonLayer.Models;
+using BCrypt.Net;
 namespace ASP.NETCOREWEBAPICRUD.RepositoryLayer
 {
     public class CrudAppRL : ICrudAppRL
@@ -202,15 +203,15 @@ namespace ASP.NETCOREWEBAPICRUD.RepositoryLayer
             {
                 return new Student
                 {
-                    Student_ID = reader.GetInt32("Student_ID"),
+                  
                     regNumber = reader["regNumber"]?.ToString(),
                     firstname = reader["First_Name"]?.ToString(),
                     lastname = reader["Last_Name"]?.ToString(),
                     username = reader["Username"]?.ToString(),
                     email = reader["email"]?.ToString(),
                     password_hash = reader["password_hash"]?.ToString(),
-                    is_active = reader.GetBoolean("is_active"),
-                    isRegistered = reader["isRegistered"] != DBNull.Value && Convert.ToBoolean(reader["isRegistered"])
+                    // is_active = reader.GetBoolean("is_active"),
+                    // isRegistered = reader["isRegistered"] != DBNull.Value && Convert.ToBoolean(reader["isRegistered"])
                 };
             }
             return null;
@@ -281,6 +282,17 @@ namespace ASP.NETCOREWEBAPICRUD.RepositoryLayer
                 };
             }
             return null;
+        }
+
+        public async Task<List<Quiz>> GetQuizzesByAdmin(int adminId)
+        {
+            using var connection = await _dbHelper.GetConnectionAsync();
+            return await SqlQueries.ExecuteGetQuizzesByAdmin(connection, adminId);
+        }
+
+        public string HashPassword(string password)
+        {
+            return BCrypt.Net.BCrypt.HashPassword(password);
         }
     }
 }

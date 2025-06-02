@@ -102,6 +102,8 @@ namespace ASP.NETCOREWEBAPICRUD.ServiceLayer
         public async Task<List<Course>> GetAllCourses() => await _crudAppRL.GetAllCourses();
         public async Task<Admin> GetAdminById(int id) => await _crudAppRL.GetAdminById(id);
 
+        public async Task<List<Quiz>> GetQuizzesByAdmin(int adminId) => await _crudAppRL.GetQuizzesByAdmin(adminId);
+
 
 
 

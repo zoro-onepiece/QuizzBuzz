@@ -251,7 +251,8 @@
       window.addEventListener('beforeunload', preventNavigation);
       history.pushState(null, null, location.href);
       window.addEventListener('popstate', () => history.pushState(null, null, location.href));
-      document.addEventListener('keydown', blockKeyboardShortcuts);
+      // Commented out to prevent error: blockKeyboardShortcuts is not defined
+      // document.addEventListener('keydown', blockKeyboardShortcuts);
   }
 
   function preventNavigation(event) {
@@ -315,7 +316,7 @@
           const correctIndex = (mcq.correctAnswer || 1) - 1;
           const userIndex = userAnswer ? userAnswer - 1 : -1;
           const correctText = options[correctIndex] || '';
-          const userText = userIndex >= 0 ? options[userIndex] || 'Not answered' : 'Not answered';
+          const userText = userIndex >= 0 ? options[userIndex] : 'Not answered';
           const isCorrect = userIndex === correctIndex;
           resultsContent.innerHTML += `
               <p>Question ${index + 1}: ${mcq.question}<br>
@@ -326,7 +327,8 @@
       });
       resultsContent.innerHTML += `<h4>Final Score: ${score}/${mcqs.length}</h4>`;
       window.removeEventListener('beforeunload', preventNavigation);
-      document.removeEventListener('keydown', blockKeyboardShortcuts);
+      // Commented out to prevent error: blockKeyboardShortcuts is not defined
+      // document.removeEventListener('keydown', blockKeyboardShortcuts);
   }
 
   function restartQuiz() {
@@ -737,7 +739,8 @@ if (window.location.pathname.includes('testpanel.html')) {
         window.addEventListener('beforeunload', preventNavigation);
         history.pushState(null, null, location.href);
         window.addEventListener('popstate', () => history.pushState(null, null, location.href));
-        document.addEventListener('keydown', blockKeyboardShortcuts);
+        // Commented out to prevent error: blockKeyboardShortcuts is not defined
+        // document.addEventListener('keydown', blockKeyboardShortcuts);
     }
 
     function startTimer() {
@@ -819,7 +822,8 @@ if (window.location.pathname.includes('testpanel.html')) {
         const submitTime = Date.now();
         submitQuizResult(score, window.activeQuestions.reduce((sum, q) => sum + (q.Marks || q.marks || 1), 0), quizId, startTime, submitTime);
         window.removeEventListener('beforeunload', preventNavigation);
-        document.removeEventListener('keydown', blockKeyboardShortcuts);
+        // Commented out to prevent error: blockKeyboardShortcuts is not defined
+        // document.removeEventListener('keydown', blockKeyboardShortcuts);
     }
 
     // Button event listeners

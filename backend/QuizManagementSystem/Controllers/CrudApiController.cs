@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using QuizManagementSystem.CommonLayer.Models;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using BCrypt.Net;
 
 namespace ASP.NETCOREWEBAPICRUD.Controllers
 {
@@ -439,6 +440,7 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
                 string role = roleElement.GetString();
                 if (role == "student")
                 {
+                    var password = data.TryGetProperty("Password", out var pwEl) ? pwEl.GetString() : null;
                     var student = new Student
                     {
                         regNumber = data.TryGetProperty("regNumber", out var regNumEl) ? regNumEl.GetString() : null,
@@ -446,20 +448,21 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
                         lastname = data.TryGetProperty("Last_Name", out var lnEl) ? lnEl.GetString() : null,
                         username = data.TryGetProperty("Username", out var unEl) ? unEl.GetString() : null,
                         email = data.TryGetProperty("Email", out var emEl) ? emEl.GetString() : null,
-                        password_hash = data.TryGetProperty("Password", out var pwEl) ? pwEl.GetString() : null
+                        password_hash = !string.IsNullOrEmpty(password) ? BCrypt.Net.BCrypt.HashPassword(password) : null
                     };
                     await _crudAppSL.InsertStudent(student);
                     return Ok(new { message = "Student registered successfully!" });
                 }
                 else if (role == "teacher")
                 {
+                    var password = data.TryGetProperty("Password", out var pwEl) ? pwEl.GetString() : null;
                     var admin = new Admin
                     {
                         First_Name = data.TryGetProperty("First_Name", out var fnEl) ? fnEl.GetString() : null,
                         Last_Name = data.TryGetProperty("Last_Name", out var lnEl) ? lnEl.GetString() : null,
                         Username = data.TryGetProperty("Username", out var unEl) ? unEl.GetString() : null,
                         Email = data.TryGetProperty("Email", out var emEl) ? emEl.GetString() : null,
-                        password_hash = data.TryGetProperty("Password", out var pwEl) ? pwEl.GetString() : null,
+                        password_hash = !string.IsNullOrEmpty(password) ? BCrypt.Net.BCrypt.HashPassword(password) : null,
                         is_active = true
                     };
                     int adminId = await _crudAppSL.InsertAdmin(admin);
@@ -563,6 +566,21 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
             if (admin == null) return NotFound();
             var course = (await _crudAppSL.GetAllCourses()).FirstOrDefault(c => c.admin_id == id);
             return Ok(MakeTeacherDTO(admin, course));
+        }
+
+        [HttpGet("quizzes/admin/{adminId}")]
+        public async Task<ActionResult<IEnumerable<Quiz>>> GetQuizzesByAdmin(int adminId)
+        {
+            try
+            {
+                var quizzes = await _crudAppSL.GetQuizzesByAdmin(adminId);
+                return Ok(quizzes);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error fetching quizzes for admin {adminId}: {ex.Message}");
+                return StatusCode(500, "Internal server error");
+            }
         }
     }
 }
