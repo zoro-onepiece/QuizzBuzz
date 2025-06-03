@@ -394,22 +394,35 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
             var quiz = await _crudAppSL.GetQuizById(id);
             if (quiz == null) return NotFound("Quiz not found.");
             if (quiz.is_published) return BadRequest("Quiz is already published.");
-            var questions = await _crudAppSL.GetQuestionsByQuiz(id);
-            var questionList = questions.Select(q => {
+
+            // Get grouped questions with options
+            var grouped = await _crudAppSL.GetQuestionsByQuiz(id);
+            var questionList = grouped.Select(q => {
                 dynamic dq = q;
-                var question = QuestionFactory.Create(dq.question);
-                question.Options = ((IEnumerable<object>)dq.options)
-                    .Select(opt => new Options {
-                        Option_ID = (int)(opt.GetType().GetProperty("option_ID")?.GetValue(opt) ?? 0),
-                        Option_Text = (string)(opt.GetType().GetProperty("option_Text")?.GetValue(opt) ?? string.Empty),
-                        Question_ID = (int)(opt.GetType().GetProperty("question_ID")?.GetValue(opt) ?? 0)
-                    }).ToList();
+                var question = new Question {
+                    Question_ID = dq.question.Question_ID,
+                    Quiz_ID = dq.question.Quiz_ID,
+                    Type = dq.question.Type,
+                    Statement = dq.question.Statement,
+                    Correct_Answer = dq.question.Correct_Answer,
+                    Marks = dq.question.Marks,
+                    Options = ((IEnumerable<object>)dq.options).Select(optObj => {
+                        dynamic opt = optObj;
+                        return new Options {
+                            Option_ID = opt.Option_ID,
+                            Question_ID = opt.Question_ID,
+                            Option_Text = opt.Option_Text
+                        };
+                    }).ToList()
+                };
                 return question;
-            }).OfType<Question>().ToList();
+            }).ToList();
+
             // Use Strategy Pattern for validation
             IQuizValidationStrategy validation = new TotalMarksValidationStrategy();
             if (!validation.Validate(quiz, questionList, out var error))
                 return BadRequest(error);
+
             await _crudAppSL.UpdateQuizPublishStatus(id, true);
             return Ok("Quiz published!");
         }

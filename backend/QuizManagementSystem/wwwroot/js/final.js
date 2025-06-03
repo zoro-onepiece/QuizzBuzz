@@ -863,7 +863,12 @@ if (window.location.pathname.includes('testpanel.html')) {
 
     // Fetch quiz and questions as before
     document.addEventListener('DOMContentLoaded', async () => {
-        const quizId = 1; // Always use quizId=1 for testing
+        const urlParams = new URLSearchParams(window.location.search);
+        const quizId = urlParams.get('quizId');
+        if (!quizId) {
+            document.getElementById('mcq-content').innerHTML = '<div class="alert alert-danger">No quiz selected. Please go back and select a quiz.</div>';
+            throw new Error('No quizId in URL');
+        }
         try {
             const apiBase = getApiBaseUrl();
             // Fetch quiz info
@@ -948,7 +953,7 @@ async function showTeacherQuizzes(teacherId) {
                 <td>${quiz.total_Marks}</td>
                 <td>${quiz.is_published ? 'Yes' : 'No'}</td>
                 <td class="action-cell">
-                  <button class="btn btn-primary w-100" onclick="startQuizForStudent(${quiz.quiz_ID})">Take Quiz</button>
+                  <button class="btn btn-primary w-100" onclick="window.location.href='testpanel.html?quizId=' + quiz.quiz_ID">Take Quiz</button>
                 </td>
             `;
             tbody.appendChild(row);
