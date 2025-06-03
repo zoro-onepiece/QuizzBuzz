@@ -582,6 +582,23 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
                 return StatusCode(500, "Internal server error");
             }
         }
+
+        [HttpGet("quizzes/published/{adminId}")]
+        public async Task<ActionResult<IEnumerable<Quiz>>> GetPublishedQuizzesByAdmin(int adminId)
+        {
+            try
+            {
+                var quizzes = (await _crudAppSL.GetQuizzesByAdmin(adminId))
+                    .Where(q => q.is_published)
+                    .ToList();
+                return Ok(quizzes);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error fetching published quizzes for admin {adminId}: {ex.Message}");
+                return StatusCode(500, "Internal server error");
+            }
+        }
     }
 }
     

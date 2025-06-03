@@ -643,7 +643,16 @@ async function loadQuizzes() {
   if (!tbody) return;
   tbody.innerHTML = '<tr><td colspan="6">Loading...</td></tr>';
   try {
-    const quizzes = await fetchWithErrorHandling('/api/crud/quizzes');
+    const currentUser = getCurrentUser();
+    const userType = getCurrentUserType();
+    let quizzes = [];
+    if (userType === 'teacher' && currentUser && currentUser.id) {
+      // Admin: fetch all quizzes by this admin
+      quizzes = await fetchWithErrorHandling(`/api/crud/quizzes/admin/${currentUser.id}`);
+    } else {
+      // For students, quizzes are fetched when a teacher is selected (see showTeacherQuizzes)
+      quizzes = [];
+    }
     tbody.innerHTML = '';
     quizzes.forEach(quiz => {
       const row = document.createElement('tr');
@@ -921,3 +930,33 @@ signupBtn.disabled = true;
 // ... send request ...
 // On response or error:
 signupBtn.disabled = false;
+
+// When a student selects a teacher (e.g., clicks a button)
+async function showTeacherQuizzes(teacherId) {
+    const tbody = document.getElementById('quizTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="6">Loading...</td></tr>';
+    try {
+        const quizzes = await fetchWithErrorHandling(`/api/crud/quizzes/published/${teacherId}`);
+        tbody.innerHTML = '';
+        quizzes.forEach(quiz => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${quiz.title}</td>
+                <td>${quiz.creation_Date ? new Date(quiz.creation_Date).toLocaleString() : ''}</td>
+                <td>${quiz.no_of_Attempts}</td>
+                <td>${quiz.total_Marks}</td>
+                <td>${quiz.is_published ? 'Yes' : 'No'}</td>
+                <td class="action-cell">
+                  <button class="btn btn-primary w-100" onclick="startQuizForStudent(${quiz.quiz_ID})">Take Quiz</button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+        if (quizzes.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6">No published quizzes found for this teacher.</td></tr>';
+        }
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6">Error loading quizzes: ${err.message}</td></tr>`;
+    }
+}
