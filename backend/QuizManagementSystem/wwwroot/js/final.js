@@ -915,3 +915,9 @@ function generateDummyRegNumber() {
     // Implement your logic to generate a dummy regNumber here
     return 'DUMMY-' + Date.now();
 }
+
+const signupBtn = document.querySelector('#signupForm button[type="submit"]');
+signupBtn.disabled = true;
+// ... send request ...
+// On response or error:
+signupBtn.disabled = false;

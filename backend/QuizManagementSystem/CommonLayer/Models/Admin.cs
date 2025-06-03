@@ -1,6 +1,7 @@
 using System;
 using System.Security.Cryptography;
 using System.Text;
+using BCrypt.Net;
 
 namespace QuizManagementSystem.CommonLayer.Models
 {
@@ -28,7 +29,7 @@ namespace QuizManagementSystem.CommonLayer.Models
 
         public static bool VerifyPassword(string password, string hash)
         {
-            return GeneratePasswordHash(password) == hash;
+            return BCrypt.Net.BCrypt.Verify(password, hash);
         }
 
         public static string GenerateResetToken()
