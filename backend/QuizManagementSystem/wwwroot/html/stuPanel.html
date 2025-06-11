@@ -72,34 +72,33 @@
                 <h1 class="display-4 fw-bold" data-aos="fade-up">
                     <span class="text-brand2">Welcome to QuizzBuzz</span>
                 </h1>
-                <div class="row">
-                    <div id="quiz-info" class="alert alert-info mb-4" style="display: none;">
+                <!-- Removing the Quiz Information box as requested -->
+                <!-- <div id="quiz-info" class="alert alert-info mb-4" style="display: none;">
                         <h4 class="mb-3">Quiz Information</h4>
                         <p><strong>Title:</strong> <span id="quiz-title"></span></p>
                         <p><strong>Duration:</strong> <span id="quiz-duration"></span> minutes</p>
                         <p><strong>Total Marks:</strong> <span id="quiz-marks"></span></p>
                         <p><strong>Attempts Allowed:</strong> <span id="quiz-attempts"></span></p>
-                    </div>
-                    <p class="lead mt-2 mb-4" data-aos="fade-up" data-aos-delay="300">Quiz Instructions</p>
-                    <div class="row">
-                        <ol class="lead" data-aos="fade-up" data-aos-delay="600">
-                            <li>Read all questions carefully before answering.</li>
-                            <li>You are not allowed to consult books, notes, or any online resources unless explicitly permitted.</li>
-                            <li>Do not refresh the page or close your browser tab during the quiz.</li>
-                            <li>Answer all questions—there is no negative marking unless stated otherwise.</li>
-                            <li>Manage your time wisely. The quiz is timed and will auto-submit when time runs out.</li>
-                            <li>Each question carries equal marks (or specify if different).</li>
-                            <li>No retakes are allowed. Submit your answers carefully.</li>
-                            <li>Use your own credentials—do not take the quiz for someone else.</li>
-                            <li>Report any technical issues immediately to the instructor or support team.</li>
-                            <li>🔒 Academic honesty is expected. Any form of cheating may result in disqualification.</li>
-                        </ol>
-                    </div>
-                    <div data-aos="fade-up" data-aos-delay="600">
-                        <button onclick="startTest()" class="btn btn-brand me-3">
-                            <i class="fas fa-play me-2"></i>Start Quiz
-                        </button>
-                    </div>
+                    </div> -->
+                <p class="lead mt-2 mb-4" data-aos="fade-up" data-aos-delay="300">Quiz Instructions</p>
+                <div class="row">
+                    <ol class="lead" data-aos="fade-up" data-aos-delay="600">
+                        <li>Read all questions carefully before answering.</li>
+                        <li>You are not allowed to consult books, notes, or any online resources unless explicitly permitted.</li>
+                        <li>Do not refresh the page or close your browser tab during the quiz.</li>
+                        <li>Answer all questions—there is no negative marking unless stated otherwise.</li>
+                        <li>Manage your time wisely. The quiz is timed and will auto-submit when time runs out.</li>
+                        <li>Each question carries equal marks (or specify if different).</li>
+                        <li>No retakes are allowed. Submit your answers carefully.</li>
+                        <li>Use your own credentials—do not take the quiz for someone else.</li>
+                        <li>Report any technical issues immediately to the instructor or support team.</li>
+                        <li>🔒 Academic honesty is expected. Any form of cheating may result in disqualification.</li>
+                    </ol>
+                </div>
+                <div data-aos="fade-up" data-aos-delay="600">
+                    <button onclick="startTest()" class="btn btn-brand me-3">
+                        <i class="fas fa-play me-2"></i>Start Quiz
+                    </button>
                 </div>
             </div>
         </section>
@@ -115,16 +114,37 @@
             try {
                 const response = await fetch(`/api/crud/quizzes/${quizId}`);
                 const quiz = await response.json();
-                document.getElementById('quiz-info').style.display = 'block';
-                document.getElementById('quiz-title').textContent = quiz.Title || quiz.title;
-                document.getElementById('quiz-duration').textContent = quiz.Duration || quiz.duration;
-                document.getElementById('quiz-marks').textContent = quiz.Total_Marks || quiz.totalMarks;
-                document.getElementById('quiz-attempts').textContent = quiz.No_of_Attempts || quiz.noOfAttempts;
+                if (quiz) {
+                    document.getElementById('quiz-info').style.display = 'block';
+                    document.getElementById('quiz-title').textContent = quiz.Title || quiz.title || '';
+                    document.getElementById('quiz-duration').textContent = String(quiz.Duration || quiz.duration || 0);
+                    document.getElementById('quiz-marks').textContent = String(quiz.Total_Marks || quiz.totalMarks || 0);
+                    document.getElementById('quiz-attempts').textContent = String(quiz.No_of_Attempts || quiz.noOfAttempts || 0);
+                } else {
+                    console.error('Quiz data is null or undefined.');
+                    document.getElementById('quiz-info').style.display = 'none'; // Hide info if no quiz
+                }
             } catch (error) {
                 console.error('Failed to load quiz information:', error);
             }
         }
     });
+// june 9
+    document.addEventListener('DOMContentLoaded', () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const quizId = urlParams.get('quizId');
+    const startQuizBtn = document.getElementById('start-quiz-btn');
+    if (startQuizBtn && quizId) {
+        startQuizBtn.onclick = () => {
+            window.location.href = `testpanel.html?quizId=${quizId}`;
+        };
+    } else {
+        document.getElementById('mcq-content').innerHTML = '<div class="alert alert-danger">No quiz selected. Please go back and select a quiz.</div>';
+    }
+});
+
+
+
     </script>
 </body>
 

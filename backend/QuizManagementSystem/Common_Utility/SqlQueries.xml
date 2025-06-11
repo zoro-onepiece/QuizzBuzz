@@ -127,6 +127,15 @@
 	]]>
 	</Query>
 
+<Query name="GetPublishedQuizzesByTeacher">
+    <![CDATA[
+    SELECT * FROM quiz 
+    WHERE Admin_ID = @TeacherId 
+    AND is_published = true;
+    ]]>
+</Query>
+
+
 	<Query name="InsertCourse">
 		<![CDATA[
 		INSERT INTO courses (Name, Course_Code, admin_id)

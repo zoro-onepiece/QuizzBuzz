@@ -128,11 +128,23 @@ text-align: end;
     cursor: pointer;
     padding: 10px;
     display: block;
+    width: 100%;
+}
+
+.form-check input[type="radio"]:checked + label {
+    background-color: var(--color-base); /* Distinct color for selected */
+    color: var(--color-base2); /* White text for selected */
+}
+
+.form-check input[type="radio"]:checked + label:hover {
+    background-color: var(--color-base); /* Maintain distinct color on hover if selected */
+    color: var(--color-base2); /* Maintain white text on hover if selected */
+}
+
+.option.selected {
+    background-color:var(--color-brand); /* Highlight for selected option */
   }
-  
-  .option.selected {
-    background-color: #e0f7fa; /* Light highlight for selected option */
-  }
+
 .mcq-container {
     max-width: 800px;
     margin: 50px auto;
@@ -149,16 +161,6 @@ text-align: end;
 .option {
     margin-bottom: 10px;
 }
-
-.option.selected {
-    background-color:var(--color-brand); /* Highlight for selected option */
-  }
-  .option label {
-    cursor: pointer;
-    padding: 10px;
-    display: block;
-    width: 100%;
-  }
 
 /* nav bar */
 .navbar {
@@ -405,4 +407,18 @@ input:-webkit-autofill {
     -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
     box-shadow: 0 0 0 1000px #fff inset !important;
     background-color: #fff !important;
+}
+
+.row.gy-4 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch; /* Ensures all items in the row have equal height */
+}
+
+.services {
+    min-height: 280px; /* Set a minimum height for uniform cards */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%; /* Ensure flex items stretch to fill container height */
 }

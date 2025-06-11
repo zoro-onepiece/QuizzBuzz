@@ -292,9 +292,12 @@
           optionsDiv.appendChild(div);
       });
 
-      document.getElementById('prev-btn').disabled = currentQuestionIndex === 0;
-      document.getElementById('next-btn').disabled = currentQuestionIndex === mcqs.length - 1;
-      document.getElementById('skip-btn').disabled = currentQuestionIndex === mcqs.length - 1;
+      const prevBtn = document.getElementById('prev-btn');
+      if (prevBtn) prevBtn.disabled = currentQuestionIndex === 0;
+      const nextBtn = document.getElementById('next-btn');
+      if (nextBtn) nextBtn.disabled = currentQuestionIndex === mcqs.length - 1;
+      const skipBtn = document.getElementById('skip-btn');
+      if (skipBtn) skipBtn.disabled = currentQuestionIndex === mcqs.length - 1;
 
       document.querySelectorAll('input[name="option"]').forEach(input => {
           input.addEventListener('change', () => {
@@ -307,6 +310,10 @@
       clearInterval(timerInterval);
       document.getElementById('mcq-content').style.display = 'none';
       document.getElementById('results').style.display = 'block';
+      const timerCard = document.getElementById('time-remaining-card');
+      if (timerCard) {
+          timerCard.style.display = 'none';
+      }
       let score = calculateScore();
       const resultsContent = document.getElementById('results-content');
       resultsContent.innerHTML = '<h3>Your Results</h3>';
@@ -385,7 +392,7 @@
       loadStudents();
   }
   if (document.getElementById('testpanel')) {
-      startQuiz(quizSettings.quizDuration / 60);
+      // Removed: startQuiz(quizSettings.quizDuration / 60);
   }
   if (document.getElementById('reviews')) {
       loadReviews();
@@ -400,6 +407,18 @@
       createQuizAndRedirect();
     });
   }
+
+  // Start of moved code
+  const signupBtn = document.querySelector('#signupForm button[type="submit"]');
+  if (signupBtn) {
+      signupBtn.disabled = true;
+  }
+  // ... send request ...
+  // On response or error:
+  if (signupBtn) {
+      signupBtn.disabled = false;
+  }
+  // End of moved code
 });
 
 // --- Teacher Home Page Logic (OOP Patterns) ---
@@ -443,6 +462,10 @@ class ButtonStrategy {
         }
     }
 }
+
+
+
+
 async function fetchTeachersFromBackend() {
     // Adjust API endpoint as needed
     const res = await fetch('/api/crud/teachers');
@@ -552,7 +575,7 @@ function createQuizPayload() {
         alert('Quiz form fields are missing from the page!');
         return null;
     }
-    return {
+    const payload = {
         Title: titleInput.value,
         Duration: parseInt(durationInput.value),
         Total_Marks: parseInt(marksInput.value),
@@ -560,6 +583,11 @@ function createQuizPayload() {
         Creation_Date: new Date().toISOString(),
         is_published: false
     };
+    const currentUser = getCurrentUser(); // Get current user from localStorage
+    if (currentUser && currentUser.id) {
+        payload.Admin_ID = currentUser.id; // Add Admin_ID to the payload
+    }
+    return payload;
 }
 
 // Track modal mode: 'add' or 'edit'
@@ -790,9 +818,12 @@ if (window.location.pathname.includes('testpanel.html')) {
             `;
             optionsDiv.appendChild(div);
         });
-        document.getElementById('prev-btn').disabled = window.currentQuestionIndex === 0;
-        document.getElementById('next-btn').disabled = window.currentQuestionIndex === window.activeQuestions.length - 1;
-        document.getElementById('skip-btn').disabled = window.currentQuestionIndex === window.activeQuestions.length - 1;
+        const prevBtn = document.getElementById('prev-btn');
+        if (prevBtn) prevBtn.disabled = window.currentQuestionIndex === 0;
+        const nextBtn = document.getElementById('next-btn');
+        if (nextBtn) nextBtn.disabled = window.currentQuestionIndex === window.activeQuestions.length - 1;
+        const skipBtn = document.getElementById('skip-btn');
+        if (skipBtn) skipBtn.disabled = window.currentQuestionIndex === window.activeQuestions.length - 1;
         document.querySelectorAll('input[name="option"]').forEach(input => {
             input.addEventListener('change', () => {
                 window.answers[window.currentQuestionIndex] = parseInt(input.value);
@@ -804,6 +835,10 @@ if (window.location.pathname.includes('testpanel.html')) {
         clearInterval(timerInterval);
         document.getElementById('mcq-content').style.display = 'none';
         document.getElementById('results').style.display = 'block';
+        const timerCard = document.getElementById('time-remaining-card');
+        if (timerCard) {
+            timerCard.style.display = 'none';
+        }
         let score = calculateScore();
         const resultsContent = document.getElementById('results-content');
         resultsContent.innerHTML = '<h3>Your Results</h3>';
@@ -837,19 +872,22 @@ if (window.location.pathname.includes('testpanel.html')) {
 
     // Button event listeners
     document.addEventListener('DOMContentLoaded', () => {
-        document.getElementById('prev-btn').onclick = function() {
+        const prevBtn = document.getElementById('prev-btn');
+        if (prevBtn) prevBtn.onclick = function() {
             if (window.currentQuestionIndex > 0) {
                 window.currentQuestionIndex--;
                 loadQuestion();
             }
         };
-        document.getElementById('next-btn').onclick = function() {
+        const nextBtn = document.getElementById('next-btn');
+        if (nextBtn) nextBtn.onclick = function() {
             if (window.currentQuestionIndex < window.activeQuestions.length - 1) {
                 window.currentQuestionIndex++;
                 loadQuestion();
             }
         };
-        document.getElementById('skip-btn').onclick = function() {
+        const skipBtn = document.getElementById('skip-btn');
+        if (skipBtn) skipBtn.onclick = function() {
             if (window.currentQuestionIndex < window.activeQuestions.length - 1) {
                 window.currentQuestionIndex++;
                 loadQuestion();
@@ -864,10 +902,9 @@ if (window.location.pathname.includes('testpanel.html')) {
     // Fetch quiz and questions as before
     document.addEventListener('DOMContentLoaded', async () => {
         const urlParams = new URLSearchParams(window.location.search);
-        const quizId = urlParams.get('quizId');
+        let quizId = urlParams.get('quizId');
         if (!quizId) {
-            document.getElementById('mcq-content').innerHTML = '<div class="alert alert-danger">No quiz selected. Please go back and select a quiz.</div>';
-            throw new Error('No quizId in URL');
+            quizId = '1'; // Set default quiz ID to 1 for testing
         }
         try {
             const apiBase = getApiBaseUrl();
@@ -929,12 +966,6 @@ function generateDummyRegNumber() {
     // Implement your logic to generate a dummy regNumber here
     return 'DUMMY-' + Date.now();
 }
-
-const signupBtn = document.querySelector('#signupForm button[type="submit"]');
-signupBtn.disabled = true;
-// ... send request ...
-// On response or error:
-signupBtn.disabled = false;
 
 // When a student selects a teacher (e.g., clicks a button)
 async function showTeacherQuizzes(teacherId) {

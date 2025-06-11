@@ -78,6 +78,15 @@ namespace ASP.NETCOREWEBAPICRUD.Controllers
             }
         }
 
+//     [HttpGet("published/{teacherId}")]
+// public async Task<IActionResult> GetPublishedQuizzesByTeacher(int teacherId)
+// {
+//     var quizzes = await _quizService.GetPublishedQuizzesByTeacher(teacherId);
+//     return Ok(quizzes);
+// }
+
+
+
         [HttpGet("questions/quiz/{quizId}")]
         public async Task<ActionResult<IEnumerable<object>>> GetQuestionsByQuiz(int quizId)
         {
